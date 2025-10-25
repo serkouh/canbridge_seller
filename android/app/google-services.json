@@ -1,0 +1,105 @@
+{
+  "project_info": {
+    "project_number": "30068143582",
+    "project_id": "canbridge-f6f21",
+    "storage_bucket": "canbridge-f6f21.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:30068143582:android:bfb18195554c430cbc994f",
+        "android_client_info": {
+          "package_name": "com.devarchdigital.canbridge_seller"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8XyVb1McAh3hUgTTSJh6OoAux3npOSFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:30068143582:android:846d55e5920f2317bc994f",
+        "android_client_info": {
+          "package_name": "com.example.cambridge"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8XyVb1McAh3hUgTTSJh6OoAux3npOSFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:30068143582:android:33dfa394170df8dfbc994f",
+        "android_client_info": {
+          "package_name": "com.example.cambridge_provider"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "30068143582-nesae8k68d8hlclvpqeeff7l662h8rjd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.cambridge_provider",
+            "certificate_hash": "791a404048567060cabca65d4fbf600c0420735f"
+          }
+        },
+        {
+          "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8XyVb1McAh3hUgTTSJh6OoAux3npOSFM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "30068143582-senugmgvcrc5i6og4oljrbg1kfc96a4e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

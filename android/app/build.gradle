@@ -1,0 +1,66 @@
+plugins {
+    id "com.android.application"
+    // START: FlutterFire Configuration
+    id 'com.google.gms.google-services'
+    // END: FlutterFire Configuration
+    id "kotlin-android"
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id "dev.flutter.flutter-gradle-plugin"
+    id("com.google.firebase.crashlytics") version "3.0.3" apply false
+
+}
+
+android {
+    namespace = "com.devarchdigital.canbridge_seller"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        multiDexEnabled true
+
+        applicationId = "com.devarchdigital.canbridge_seller"
+        minSdk = flutter.minSdkVersion
+        targetSdk = flutter.targetSdkVersion
+        versionCode = 9
+        versionName = flutter.versionName
+    }
+
+    signingConfigs{
+        release{
+            keyAlias 'serkouh'
+            keyPassword 'serkouh2002'
+            storeFile file('upload-keystore.jks')
+            storePassword 'serkouh2002'
+        }
+    }
+    buildTypes {
+        release {
+        shrinkResources false
+        minifyEnabled false
+        signingConfig signingConfigs.release
+
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}
+dependencies {
+    // Import the BoM for the Firebase platform
+    implementation(platform("com.google.firebase:firebase-bom:33.11.0"))
+
+    // Add the dependencies for the Crashlytics and Analytics libraries
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.firebase:firebase-analytics")
+}
