@@ -610,7 +610,7 @@ class _ProofWidgetState extends State<ProofWidget> {
     }
 
     // Proceed with the API call if all required fields are present
-    String baseUrl = "https://api.canbridgeapp.com/api";
+    String baseUrl = "https://apis.nuancestraiteur.com/api";
     var uri = Uri.parse(
         '$baseUrl/provider/order/milestone/${widget.milestone}/order/${widget.orderId}');
 

@@ -1,25 +1,33 @@
 import 'dart:io';
 
-abstract class UserServices {
-  Future<bool> login({required String email, required String password});
+import 'package:flutter/material.dart';
 
-  Future register(
-      {required String firstname,
-      required String lastname,
-      required String email,
-      required String password,
-      required String passwordConfirmation,
-      required String phoneNumber,
-      required File cvFilePath,
-      required String cvFileExpiryDate,
-      required File certificateFilePath,
-      required String certificateFileExpiryDate,
-      required File idFilePath,
-      required String idFileExpiryDate,
-      required String latitude,
-      required String longitude,
-      required String address,
-      required List<String> languages});
+abstract class UserServices {
+  Future<bool> login({
+    required String email,
+    required String password,
+    required BuildContext context,
+  });
+
+  Future register({
+    required String firstname,
+    required String lastname,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+    required String phoneNumber,
+    required File cvFilePath,
+    required String cvFileExpiryDate,
+    required File certificateFilePath,
+    required String certificateFileExpiryDate,
+    required File idFilePath,
+    required String idFileExpiryDate,
+    required String latitude,
+    required String longitude,
+    required String address,
+    required List<String> languages,
+    required BuildContext context,
+  });
 
   Future logout();
 

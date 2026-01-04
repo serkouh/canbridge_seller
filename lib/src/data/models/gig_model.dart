@@ -113,7 +113,7 @@ class ServiceModelbeta {
       id: json['id'],
       title: json['title'],
       description: json['description'],
-      price: json['price'],
+      price: json['price'].toString(),
       serviceCount: json['service_count'],
       type: json['type'],
       category:

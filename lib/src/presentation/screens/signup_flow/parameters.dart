@@ -7,6 +7,8 @@ import 'package:canbridge_seller/src/presentation/screens/profile/profile.dart';
 import 'package:canbridge_seller/src/presentation/widgets/appbatcustom.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dio/dio.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -41,6 +43,7 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     fetchProfileData();
+    fetchProfileDataNew();
   }
 
   Future<void> fetchProfileData() async {
@@ -86,6 +89,63 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         isLoading = false;
       });
+    }
+  }
+
+  Future<void> fetchProfileDataNew() async {
+    try {
+      setState(() => isLoading = true);
+
+      final dio = Dio();
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString("token");
+
+      final response = await dio.get(
+        "https://apis.nuancestraiteur.com/api/provider/user",
+        options: Options(
+          headers: {"Authorization": "Bearer $token"},
+        ),
+      );
+
+      print("===== API /provider/user RESPONSE =====");
+      print(response.data);
+
+      final data = response.data["data"];
+
+      // -----------------------------
+      // FILL TEXT FIELDS
+      // -----------------------------
+
+      // -----------------------------
+      // LANGUAGES
+      // -----------------------------
+      languageControllers.clear();
+      final langs = data["languages"];
+
+      if (langs != null && langs is List && langs.isNotEmpty) {
+        for (String lang in langs) {
+          languageControllers.add(
+            TextEditingController(
+              text: lang[0].toUpperCase() + lang.substring(1),
+            ),
+          );
+        }
+      } else {
+        languageControllers.add(TextEditingController());
+      }
+
+      // -----------------------------
+      // DOCUMENTS (CV, ID, Certificate)
+      // -----------------------------
+      final docs = data["documents"] ?? {};
+      setState(() {
+        _user = UserModel.fromJson(data); // If your model exists
+      });
+
+      setState(() => isLoading = false);
+    } catch (e) {
+      print("FETCH PROFILE ERROR: $e");
+      setState(() => isLoading = false);
     }
   }
 
@@ -229,7 +289,10 @@ class _SettingsPageState extends State<SettingsPage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.clear();
+
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(

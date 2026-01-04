@@ -91,7 +91,7 @@ class _GigWidgetState extends State<GigWidget> {
                     MaterialPageRoute(
                       builder: (context) => UpdateGigScreen(
                         initialData: widget.gigDetails,
-                        onUpdate: (updatedGig) {
+                        onUpdate: () {
                           // Handle updated gig here (maybe refresh the list)
                           widget.updategigs();
                         },
@@ -119,7 +119,11 @@ class _GigWidgetState extends State<GigWidget> {
           ...List.generate(widget.gigDetails.services.length, (index) {
             final subService = widget.gigDetails.services[index];
             final isExpanded = _expandedIndex[index] ?? false;
-
+            print("////////////////////");
+            print(subService.category?.name);
+            print(subService.title);
+            print(subService.category?.type);
+            print("......................");
             return Container(
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
@@ -144,7 +148,7 @@ class _GigWidgetState extends State<GigWidget> {
                         children: [
                           // Custom Icon (you can use Image.asset or an emoji)
                           Image.asset(
-                            getIconForService(subService.category?.name ?? ""),
+                            getIconForService(subService.title ?? ""),
                             width: 22,
                             height: 22,
                             color: ColorConstants().primaryColor,

@@ -538,7 +538,7 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         toastWidget(
             message: "approuve tems and condition first ", isError: true);
       }
-      String baseUrl = "https://api.canbridgeapp.com/api";
+      String baseUrl = "https://apis.nuancestraiteur.com/api";
 
       final url =
           Uri.parse('$baseUrl/provider/order/${content.id.toString()}/approve');

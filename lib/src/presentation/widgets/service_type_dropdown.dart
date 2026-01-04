@@ -85,7 +85,7 @@ class _ServiceTypeDropdownWidgetState extends State<ServiceTypeDropdownWidget> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        "Choisir une catégorie de service",
+                        "Choose a service category",
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18),
                       ),
@@ -181,7 +181,7 @@ class _ServiceTypeDropdownWidgetState extends State<ServiceTypeDropdownWidget> {
                           }
                           Navigator.pop(context);
                         },
-                        text: 'Confirmer',
+                        text: 'Confirm',
                         fontSize: constants.responsiveFontSize20,
                         padding: constants.responsivePadding15,
                         hasShadow: false,
@@ -206,7 +206,7 @@ class _ServiceTypeDropdownWidgetState extends State<ServiceTypeDropdownWidget> {
       onTap: () => _showServiceTypeBottomSheet(context),
       child: TextFieldLikeContainer(
         text: selectedServiceType?.name ?? '',
-        hintText: "Choisir une catégorie de service",
+        hintText: "Choose a service category",
         hasError: selectedServiceType == null,
         onTap: () => _showServiceTypeBottomSheet(context),
         assetImageSelected: getIconForService(selectedServiceType?.name ?? ""),

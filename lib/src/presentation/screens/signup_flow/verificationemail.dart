@@ -39,7 +39,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
       final token = prefs.getString("token") ?? "";
       final response = await http.post(
         Uri.parse(
-            'https://api.canbridgeapp.com/api/provider/auth/verify/email'), // replace with real URL
+            'https://apis.nuancestraiteur.com/api/provider/auth/verify/email'), // replace with real URL
         headers: {
           "Accept": "application/json",
           "Authorization": "Bearer $token", // send token here
@@ -100,7 +100,7 @@ class _EnterCodeScreenState extends State<EnterCodeScreen> {
       final token = prefs.getString("token") ?? "";
       final response = await http.post(
         Uri.parse(
-            'https://api.canbridgeapp.com/api/provider/auth/verify/email'), // replace with real URL
+            'https://apis.nuancestraiteur.com/api/provider/auth/verify/email'), // replace with real URL
         headers: {
           "Accept": "application/json",
           "Authorization": "Bearer $token", // send token here

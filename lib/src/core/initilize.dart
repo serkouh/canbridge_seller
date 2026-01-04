@@ -8,7 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class UserService {
   final String baseUrl =
-      "https://api.canbridgeapp.com/api/provider"; // Replace with your API base URL
+      "https://apis.nuancestraiteur.com/api/provider"; // Replace with your API base URL
 
   Future<void> updateUserData() async {
     String? fcmToken = await FirebaseMessaging.instance.getToken();

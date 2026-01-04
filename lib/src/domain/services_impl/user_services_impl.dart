@@ -2,8 +2,10 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:canbridge_seller/src/core/initilize.dart';
+import 'package:canbridge_seller/src/core/nattomain.dart';
 import 'package:canbridge_seller/src/presentation/screens/home/home.dart';
 import 'package:canbridge_seller/src/presentation/screens/routes/bottomnavbar.dart';
+import 'package:flutter/material.dart';
 
 import '../../../src/domain/services/common_services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -19,7 +21,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 class UserServicesImpl extends UserServices {
-  String baseUrl = "https://api.canbridgeapp.com/api";
+  String baseUrl = "https://apis.nuancestraiteur.com/api";
 
   final ApiRepository apiRepository;
   final CommonServices commonServices;
@@ -32,15 +34,20 @@ class UserServicesImpl extends UserServices {
       await SharedPreferences.getInstance();
 
   @override
-  Future<bool> login(
-      {required String email, required String password, bool? pop}) async {
+  Future<bool> login({
+    required String email,
+    required String password,
+    bool? pop,
+    required BuildContext context,
+  }) async {
     try {
       final response = await apiRepository.post(
         url: "/provider/auth/login",
         body: {"email": email, "password": password},
         haveToken: false,
       );
-
+      print("---------------------------------");
+      print(response);
       if (response != null) {
         constants.token = "${response['token']}";
         print(response['token']);
@@ -63,17 +70,19 @@ class UserServicesImpl extends UserServices {
           // Optionally, show an error notification or handle it accordingly
         }
 
-        navigatorKey.currentState
-            ?.pushReplacementNamed(BottomNavWrapper.routeName);
+        MainNavigationHelper.navigateToMain(context);
         if (pop == null) {
-          toastWidget(message: _messages.successfulLogin, isError: false);
+          //  toastWidget(message: _messages.successfulLogin, isError: false);
         }
         return true;
+      } else {
+        print("error");
       }
     } catch (error) {
       if (pop == null) {
         toastWidget(message: error.toString(), isError: true);
       }
+      print(error);
       return false;
     }
     return false;
@@ -97,6 +106,7 @@ class UserServicesImpl extends UserServices {
     required String longitude,
     required String address,
     required List<String> languages,
+    required BuildContext context,
   }) async {
     try {
       final dio = Dio();
@@ -165,8 +175,7 @@ class UserServicesImpl extends UserServices {
         } else {
           print("Token not found in response.");
         }
-        navigatorKey.currentState
-            ?.pushReplacementNamed(BottomNavWrapper.routeName);
+        MainNavigationHelper.navigateToMain(context);
         toastWidget(message: _messages.successSignUpMessage, isError: false);
       } else {
         print("Failed with status code: ${response.data}");
@@ -289,8 +298,7 @@ class UserServicesImpl extends UserServices {
           await prefs.setString("id", responseBody['user']['id'].toString());
 
           await commonServices.initialSetting();
-          navigatorKey.currentState
-              ?.pushReplacementNamed(BottomNavWrapper.routeName);
+          //  MainNavigationHelper.navigateToMain(context);
           toastWidget(message: _messages.successfulLogin, isError: false);
         } else {
           toastWidget(message: "Login failed", isError: true);

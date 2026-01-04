@@ -40,6 +40,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (storedEmail != null && storedPassword != null) {
         bool success = await _userController.handleLogin(
           email: storedEmail,
+          context: context,
           password: storedPassword,
         );
 

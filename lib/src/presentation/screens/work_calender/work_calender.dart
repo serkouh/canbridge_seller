@@ -63,7 +63,7 @@ class _WorkCalenderScreenState extends State<WorkCalenderScreen> {
     required String url,
     required bool haveToken,
   }) async {
-    String baseUrl = "https://api.canbridgeapp.com/api";
+    String baseUrl = "https://apis.nuancestraiteur.com/api";
     var completeUrl = Uri.parse("$baseUrl$url");
     var requestHeader = {
       'Content-Type': 'application/json',
@@ -541,7 +541,7 @@ class _WorkCalenderScreenState extends State<WorkCalenderScreen> {
   }
 
   void saveMilestoneToCalendar(Milestone milestone) async {
-    String baseUrl = "https://api.canbridgeapp.com/api";
+    String baseUrl = "https://apis.nuancestraiteur.com/api";
     print(milestone.startDate);
     Map<String, dynamic> body = {
       'milestone_id': milestone.id.toString(),

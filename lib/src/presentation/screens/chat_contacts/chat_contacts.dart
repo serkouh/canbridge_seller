@@ -34,7 +34,7 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
     this.tab = tab;
   }
 
-  String baseUrl = "https://api.canbridgeapp.com/api";
+  String baseUrl = "https://apis.nuancestraiteur.com/api";
   List<ChatContact> chatContacts = [
     /*  ChatContact(
       chatId: 1,
@@ -165,7 +165,7 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
   }
 
   void startTimer() {
-    // Create a periodic timer that calls GetChats every 5 seconds
+    GetChats();
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       GetChats();
     });
@@ -241,7 +241,7 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
                                 ),
                                 SizedBox(height: 16),
                                 Text(
-                                  'Inbox vide',
+                                  'Empty inbox',
                                   style: TextStyle(
                                     fontSize: 20,
                                     color: Colors.grey,
@@ -250,7 +250,7 @@ class _ChatContactsScreenState extends State<ChatContactsScreen> {
                                 ),
                                 SizedBox(height: 8),
                                 Text(
-                                  'Vous n’avez aucun message pour le moment.',
+                                  'You have no messages for the moment.',
                                   style: TextStyle(
                                     fontSize: 16,
                                     color: Colors.grey,

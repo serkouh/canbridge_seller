@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:canbridge_seller/main.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/bookcardnew.dart';
 import 'package:canbridge_seller/src/presentation/widgets/appbatcustom.dart';
+import 'package:canbridge_seller/src/presentation/widgets/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:http/http.dart' as http;
@@ -34,7 +35,7 @@ class _OrdersPageState extends State<OrdersPage> {
   Future<void> fetchOrders() async {
     try {
       final response = await http.get(
-        Uri.parse('https://api.canbridgeapp.com/api/provider/order'),
+        Uri.parse('https://apis.nuancestraiteur.com/api/provider/order'),
         headers: {
           'Authorization': 'Bearer ${constants.token}',
           'Accept': 'application/json',
@@ -43,17 +44,33 @@ class _OrdersPageState extends State<OrdersPage> {
       print(response.statusCode);
       print(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final body = jsonDecode(response.body);
+        try {
+          final body = jsonDecode(response.body);
 
-        final List data = body['data'];
+          print("-------------------------------------");
+          print("STATUS: ${response.statusCode}");
+          print("RAW BODY: ${response.body}");
 
-        setState(() {
-          orders = data.map((e) => OrderModel.fromJson(e)).toList();
-          isLoading = false;
-          error = null;
-        });
-        print("----------------------------");
-        print(orders);
+          final List data = body['data'];
+
+          setState(() {
+            orders = data.map((e) => OrderModel.fromJson(e)).toList();
+            isLoading = false;
+            error = null;
+          });
+
+          print("----------------------------");
+          print("ORDERS: $orders");
+        } catch (e, stack) {
+          print("❌ ERROR while parsing orders -----------------------------");
+          print("ERROR: $e");
+          print("STACK TRACE: $stack");
+
+          setState(() {
+            isLoading = false;
+            error = e.toString();
+          });
+        }
       } else {
         throw Exception('Failed to load orders');
       }
@@ -95,6 +112,8 @@ class _OrdersPageState extends State<OrdersPage> {
                         const SizedBox(height: 20),
                         ElevatedButton(
                           onPressed: () {
+                            /*  toastWidget(
+                                isError: false, message: "testing toast");*/
                             setState(() {
                               isLoading = true;
                               error = null;
@@ -263,7 +282,8 @@ class OrderModel {
       print("⚠️ customer.full_name is NULL");
     }
     if (json['services'] == null) print("⚠️ services list is NULL");
-
+    print("++++++++++++++++++++++++++++++++++++++++++++++++++");
+    print(json['services']);
     return OrderModel(
       id: json['id'] ?? -1,
       title: json['title'] ?? "",
@@ -282,20 +302,44 @@ class OrderModel {
           .toList(),
     );
   }
+
+  /// Calculates total price from all services
+  String getTotalServicesPrice() {
+    double total = 0.0;
+
+    for (final service in services) {
+      final priceString = service.price;
+
+      if (priceString.isEmpty) continue;
+
+      final parsedPrice = double.tryParse(priceString);
+      if (parsedPrice != null) {
+        total += parsedPrice;
+      }
+    }
+
+    // Remove .0 if not needed
+    if (total % 1 == 0) {
+      return total.toInt().toString();
+    }
+
+    return total.toStringAsFixed(2);
+  }
 }
 
 class ServiceModel {
   final int id;
-  final int subService;
+  final dynamic subService;
   final String title;
   final String description;
-  final String status;
+  String status;
   final String price;
   final String categoryName;
 
   final String? pickupAddress;
   final String? dropoffAddress;
   final DateTime? startDate;
+  final DateTime? endDate;
   final String? startTime;
 
   ServiceModel({
@@ -309,36 +353,47 @@ class ServiceModel {
     this.pickupAddress,
     this.dropoffAddress,
     this.startDate,
+    this.endDate,
     this.startTime,
   });
 
   factory ServiceModel.fromJson(Map<String, dynamic> json) {
-    // Debug prints for null checks
-    if (json['id'] == null) print("⚠️ Service id is NULL");
-    if (json['sub_service'] == null) print("⚠️ sub_service is NULL");
-    if (json['name'] == null && json['title'] == null) {
-      print("⚠️ name/title is NULL");
+    // parse subService safely
+    dynamic parsedSubService;
+    if (json['sub_service'] is int) {
+      parsedSubService = json['sub_service'];
+    } else if (json['sub_service'] is Map &&
+        json['sub_service']['id'] != null) {
+      parsedSubService = json['sub_service']['id'];
+    } else {
+      parsedSubService = -1;
     }
-    if (json['description'] == null) print("⚠️ description is NULL");
-    if (json['status'] == null) print("⚠️ status is NULL");
-    if (json['price'] == null) print("⚠️ price is NULL");
-    if (json['category'] == null || json['category']['name'] == null) {
-      print("⚠️ category.name is NULL");
+
+    // parse startDate safely
+    DateTime? parseDate(dynamic value) {
+      if (value == null) return null;
+      if (value is String) return DateTime.tryParse(value);
+      if (value is Map) {
+        // try to parse date field if present
+        if (value['date'] != null && value['date'] is String) {
+          return DateTime.tryParse(value['date']);
+        }
+      }
+      return null;
     }
 
     return ServiceModel(
       id: json['id'] ?? -1,
-      subService: json['sub_service'] ?? -1,
+      subService: parsedSubService,
       title: json['name'] ?? json['title'] ?? "",
-      description: json['description'] ?? '',
+      description: json['description'] ?? "",
       status: json['status'] ?? "",
       price: json['price']?.toString() ?? "0",
       categoryName: json['category']?['name'] ?? "",
-      pickupAddress: json['pickup_address'],
-      dropoffAddress: json['dropoff_address'],
-      startDate: json['start_date'] != null
-          ? DateTime.tryParse(json['start_date'])
-          : null,
+      pickupAddress: json['pickup']?['address'] ?? json['pickup_address'],
+      dropoffAddress: json['dropoff']?['address'] ?? json['dropoff_address'],
+      startDate: parseDate(json['start_date']),
+      endDate: parseDate(json['end_date']),
       startTime: json['start_time'],
     );
   }

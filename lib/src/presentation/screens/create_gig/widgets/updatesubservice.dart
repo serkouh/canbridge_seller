@@ -1,4 +1,4 @@
-import 'dart:convert';
+/*import 'dart:convert';
 
 import 'package:canbridge_seller/src/data/models/gig_model.dart';
 import 'package:canbridge_seller/src/data/models/sub_service_model.dart';
@@ -25,14 +25,14 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as pp;
 
-class EditSubServiceWidget extends StatefulWidget {
+class EditSubServiceWidgets extends StatefulWidget {
   static const routeName = "/Edit-Gig-Screen";
 
   final Function(dynamic) rebuild;
   final int packageId;
   final ServiceModelbeta service; // <-- Now strongly typed
 
-  const EditSubServiceWidget({
+  const EditSubServiceWidgets({
     Key? key,
     required this.rebuild,
     required this.packageId,
@@ -40,10 +40,10 @@ class EditSubServiceWidget extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  _EditSubServiceWidgetState createState() => _EditSubServiceWidgetState();
+  _EditSubServiceWidgetsState createState() => _EditSubServiceWidgetsState();
 }
 
-class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
+class _EditSubServiceWidgetsState extends State<EditSubServiceWidgets> {
   final carPassengerController = TextEditingController();
   final carPriceController = TextEditingController();
   final colocationPassengerController = TextEditingController();
@@ -263,9 +263,9 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
               ),
             );
 
-            if (result != null && result is List<String>) {
+            if (result != null && result is List<File>) {
               setState(() {
-                roomPictures = result;
+                roomPictures = result.map((f) => f.path).toList();
               });
             }
           },
@@ -355,10 +355,9 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
                     MediaManagerPage(initialMedia: carRegistrationImages),
               ),
             );
-
-            if (result != null && result is List<String>) {
+            if (result != null && result is List<File>) {
               setState(() {
-                carRegistrationImages = result;
+                carRegistrationImages = result.map((f) => f.path).toList();
               });
             }
           },
@@ -383,9 +382,9 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
               ),
             );
 
-            if (result != null && result is List<String>) {
+            if (result != null && result is List<File>) {
               setState(() {
-                carPictures = result;
+                carPictures = result.map((f) => f.path).toList();
               });
             }
           },
@@ -774,28 +773,78 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
     );
   }
 
+  Future<Map<ServiceType, int>> fetchCategoryIds() async {
+    final Map<ServiceType, int> categoryIds = {};
+
+    try {
+      final dio = Dio();
+      final String url =
+          "https://apis.nuancestraiteur.com/api/common/categories";
+      final String token = "Bearer ${constants.token}"; // if needed
+
+      final response = await dio.get(
+        url,
+        options: Options(
+          headers: {
+            "Authorization": token,
+            "Accept": "application/json",
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data['data'];
+
+        for (var cat in data) {
+          switch (cat['name'].toLowerCase()) {
+            case 'airport pickup':
+              categoryIds[ServiceType.car] = cat['id'];
+              break;
+            case 'rental services':
+              categoryIds[ServiceType.rental] = cat['id'];
+              break;
+            case 'paper service':
+              categoryIds[ServiceType.paper] = cat['id'];
+              break;
+            case 'ride':
+              categoryIds[ServiceType.ride] = cat['id'];
+              break;
+            case 'other services':
+              categoryIds[ServiceType.others] = cat['id'];
+              break;
+            case 'accommodation assistance':
+              categoryIds[ServiceType.colocation] = cat['id'];
+              break;
+            default:
+              print("Unknown category: ${cat['name']}");
+          }
+        }
+      } else {
+        print("❌ Failed to fetch categories: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("❌ Exception fetching categories: $e");
+    }
+
+    return categoryIds;
+  }
+
   Future<void> callAddServiceAPI(ServiceType selectedServiceType) async {
     try {
       print("pst");
       final dio = Dio();
       final String url =
-          "https://api.canbridgeapp.com/api/provider/packages/${widget.packageId}/add-service";
+          "https://apis.nuancestraiteur.com/api/provider/packages/${widget.packageId}/add-service";
       final String token = "Bearer ${constants.token}";
 
       print("🔗 Request URL: $url");
 
-      final Map<ServiceType, int> categoryIds = {
-        ServiceType.car: 1,
-        ServiceType.rental: 3,
-        ServiceType.paper: 4,
-        ServiceType.ride: 5,
-        ServiceType.others: 6,
-        ServiceType.colocation: 7,
-      };
+      final Map<ServiceType, int> categoryIds = await fetchCategoryIds();
 
       final int? categoryId = categoryIds[selectedServiceType];
       if (categoryId == null) {
         print("❌ Category ID not found");
+        Navigator.pop(context);
         return;
       }
 
@@ -817,9 +866,9 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
 
           formMap.addAll({
             "services[0][category_id]": "$categoryId",
-            "services[0][price]": carPriceController.text,
+            "services[0][price]": "0",
             "services[0][passengers_count]": carPassengerController.text,
-            "services[0][price_per_km]": "100",
+            "services[0][price_per_km]": carPriceController.text,
             "services[0][car_registration]": await MultipartFile.fromFile(
               carRegistrationImages.first,
               filename: pp.basename(carRegistrationImages.first),
@@ -848,9 +897,9 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
 
           formMap.addAll({
             "services[0][category_id]": "$categoryId",
-            "services[0][price]": carPriceController.text,
+            "services[0][price]": "0",
             "services[0][passengers_count]": carPassengerController.text,
-            "services[0][price_per_km]": "100",
+            "services[0][price_per_km]": carPriceController.text,
             "services[0][car_registration]": await MultipartFile.fromFile(
               carRegistrationImages.first,
               filename: pp.basename(carRegistrationImages.first),
@@ -1039,3 +1088,4 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
     }
   }
 }
+*/

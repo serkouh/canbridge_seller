@@ -370,7 +370,7 @@ class _ConfirmOrderScreenState extends State<ConfirmOrderScreen> {
   }
 
   void saveMilestoneToCalendar(Milestones milestone) async {
-    String baseUrl = "https://api.canbridgeapp.com/api";
+    String baseUrl = "https://apis.nuancestraiteur.com/api";
 
     Map<String, dynamic> body = {
       'milestone_id': milestone.id.toString(),

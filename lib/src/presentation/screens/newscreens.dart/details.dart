@@ -7,6 +7,7 @@ import 'package:canbridge_seller/src/core/color_constants.dart';
 import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:canbridge_seller/src/data/models/gig_model.dart';
 import 'package:canbridge_seller/src/data/models/order_details.dart';
+import 'package:canbridge_seller/src/presentation/screens/chat/chat.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/bookcardnew.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/neworder.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/tracking.dart';
@@ -36,7 +37,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   Future<void> fetchOrderDetails() async {
     final String token = constants.token;
     final String url =
-        'https://api.canbridgeapp.com/api/provider/order/${widget.id}';
+        'https://apis.nuancestraiteur.com/api/provider/order/${widget.id}';
 
     try {
       final response = await http.get(
@@ -156,7 +157,14 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             height: 12,
           ),
           ElevatedButton(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatScreen(provider: order!.customer),
+                ),
+              );
+            },
             style: ElevatedButton.styleFrom(
               minimumSize: const Size.fromHeight(36),
               shape: RoundedRectangleBorder(
@@ -208,19 +216,6 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      Row(
-                        children: const [
-                          Icon(Icons.star, color: Colors.orange, size: 18),
-                          SizedBox(width: 4),
-                          Text("4.7",
-                              style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w500)),
-                          SizedBox(width: 4),
-                          Text("(5)",
-                              style:
-                                  TextStyle(fontSize: 13, color: Colors.grey)),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -232,7 +227,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    service.status,
+                    formatStatus(service.status),
                     style: TextStyle(color: ColorConstants().primaryColor),
                   ),
                 ),
@@ -242,9 +237,6 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
 
             // Service-specific content
             _buildServiceDetails(service),
-
-            const SizedBox(height: 12),
-            Divider(color: Colors.grey.shade300, thickness: 1),
 
             // Shared widget
             AddOnsConfirmationWidget(
@@ -257,6 +249,12 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       builder: (context) => OrderTrackingPage(
                             id: int.tryParse(widget.id.toString()) ?? -1,
                             service: service,
+                            onAction: () {
+                              fetchOrderDetails();
+                            },
+                            rebuild: () {
+                              fetchOrderDetails();
+                            },
                           )),
                 );
               },
@@ -275,11 +273,20 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           children: [
             _infoRow(
                 Icons.location_on, "From: ${service.pickupAddress ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
             _infoRow(
                 Icons.location_on, "To: ${service.dropoffAddress ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
             _infoRow(Icons.calendar_today,
                 "Date: ${_formatDate(service.startDate)}"),
-            _infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
+            //_infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
             _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
           ],
         );
@@ -310,34 +317,87 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
     return "${date.day}-${date.month}-${date.year}";
   }
 
-  Widget _infoRow(IconData icon, String label, {String? trailing}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: Colors.grey),
-        const SizedBox(width: 4),
-        Expanded(
-          // <-- Add this to make the text wrap
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: label,
-                  style: const TextStyle(color: Colors.black87),
+  Widget _infoRow(
+    IconData icon,
+    String label, {
+    String? trailing,
+  }) {
+    final bool isPrice = icon == Icons.attach_money;
+
+    if (isPrice) {
+      // 💰 SUBTLE PRICE ROW
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.green.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.attach_money,
+              size: 16,
+              color: Colors.green.shade700,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
                 ),
-                if (trailing != null)
+              ),
+            ),
+            if (trailing != null)
+              Text(
+                trailing,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // ℹ️ NORMAL INFO ROW (unchanged, slightly cleaner spacing)
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: Colors.grey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
                   TextSpan(
-                    text: trailing,
+                    text: label,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: Colors.black87,
+                      fontSize: 14,
                     ),
                   ),
-              ],
+                  if (trailing != null)
+                    TextSpan(
+                      text: trailing,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -695,14 +755,14 @@ class OrderDetails {
 
   factory OrderDetails.fromJson(Map<String, dynamic> json) {
     return OrderDetails(
-      title: json['title'],
-      description: json['description'],
-      status: json['status'],
-      totalPrice: json['total_price'],
-      customer: Customer.fromJson(json['customer']),
-      services: List<ServiceModel>.from(
-        json['services'].map((x) => ServiceModel.fromJson(x)),
-      ),
+      title: json['title'] ?? '',
+      description: json['description'] ?? '',
+      status: json['status'] ?? '',
+      totalPrice: json['total_price']?.toString() ?? '0',
+      customer: Customer.fromJson(json['customer'] ?? {}),
+      services: (json['services'] as List<dynamic>? ?? [])
+          .map((x) => ServiceModel.fromJson(x))
+          .toList(),
     );
   }
 }

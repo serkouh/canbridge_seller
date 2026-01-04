@@ -28,10 +28,45 @@ class _LanguagesWidgetState extends State<LanguagesWidget> {
   @override
   void initState() {
     super.initState();
-    // Initialize the text field with the incoming value
+
+    print("=== LanguagesWidget initState() ===");
+    print("Incoming widget.value: '${widget.value}'");
+
+    // Put incoming string into the text field
     languageController.text = widget.value;
+
+    // Convert "English, Arabic, French" → ["English","Arabic","French"]
     if (widget.value.isNotEmpty) {
-      selectedLanguages = widget.value.split(', ').toList();
+      selectedLanguages = widget.value
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+
+    print("Parsed selectedLanguages: $selectedLanguages");
+    print("====================================");
+  }
+
+  @override
+  void didUpdateWidget(covariant LanguagesWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    print("didUpdateWidget called");
+    print("Old value: ${oldWidget.value}");
+    print("New value: ${widget.value}");
+
+    if (widget.value != oldWidget.value) {
+      // update the text field with new value
+      languageController.text = widget.value;
+
+      selectedLanguages = widget.value
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+
+      setState(() {});
     }
   }
 
@@ -87,16 +122,19 @@ class _LanguagesWidgetState extends State<LanguagesWidget> {
                 const SizedBox(height: 16),
                 ...languages.map((lang) {
                   final isSelected = selectedLanguages.contains(lang);
+
                   return GestureDetector(
                     onTap: () {
-                      setStateBottomSheet(() {
-                        setState(() {
-                          if (isSelected) {
-                            selectedLanguages.remove(lang);
-                          } else {
-                            selectedLanguages.add(lang);
-                          }
-                        });
+                      setStateBottomSheet(() {});
+                      setState(() {
+                        if (isSelected) {
+                          selectedLanguages.remove(lang);
+                        } else {
+                          selectedLanguages.add(lang);
+                        }
+
+                        print("Tapped: $lang");
+                        print("Current selectedLanguages: $selectedLanguages");
                       });
                     },
                     child: Padding(
@@ -138,8 +176,15 @@ class _LanguagesWidgetState extends State<LanguagesWidget> {
                   buttonWidth: MediaQuery.of(context).size.width,
                   function: () {
                     final selected = selectedLanguages.join(', ');
+
+                    print("Final selectedLanguages: $selected");
+
+                    // Update text field
                     languageController.text = selected;
+
+                    // Callback to parent
                     widget.onLanguageSelected(selected);
+
                     Navigator.pop(context);
                   },
                   text: 'Confirm',

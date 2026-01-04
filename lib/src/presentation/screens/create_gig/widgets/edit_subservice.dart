@@ -10,6 +10,7 @@ import 'package:canbridge_seller/src/presentation/widgets/cover.dart';
 import 'package:canbridge_seller/src/presentation/widgets/overlay_loading.dart';
 import 'package:canbridge_seller/src/presentation/widgets/text_button.dart';
 import 'package:canbridge_seller/src/presentation/widgets/toast.dart';
+import 'package:path_provider/path_provider.dart' as path_provider;
 
 import '/src/presentation/widgets/location_search_text_field.dart';
 import 'package:flutter/material.dart';
@@ -31,14 +32,15 @@ class EditSubServiceWidget extends StatefulWidget {
   final List<ServiceModelbeta> services;
 
   ServiceModelbeta data;
-
+  final int packageId;
   Function(ServiceModelbeta) rebuild;
   // Constructor to accept data as a parameter
   EditSubServiceWidget(
       {Key? key,
       required this.data,
       required this.rebuild,
-      required this.services})
+      required this.services,
+      required this.packageId})
       : super(key: key);
 
   @override
@@ -130,12 +132,29 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
 
     // Type
     type = widget.data.category?.name ?? '';
-    if (type == "car") {
+    print("🔎 Received category: '$type'");
+
+    if (type.toLowerCase() == "airport pickup" || type.toLowerCase() == "car") {
       selectedServiceType = ServiceType.car;
-    } else if (type == "colocation") {
+      print("🚗 Selected: ServiceType.car");
+    } else if (type.toLowerCase() == "accommodation assistance") {
       selectedServiceType = ServiceType.colocation;
+      print("🏠 Selected: ServiceType.colocation");
+    } else if (type.toLowerCase() == "rental services") {
+      selectedServiceType = ServiceType.rental;
+      print("📦 Selected: ServiceType.rental");
+    } else if (type.toLowerCase() == "paper service") {
+      selectedServiceType = ServiceType.paper;
+      print("📄 Selected: ServiceType.paper");
+    } else if (type.toLowerCase() == "ride") {
+      selectedServiceType = ServiceType.ride;
+      print("🚕 Selected: ServiceType.ride");
+    } else if (type.toLowerCase() == "other services") {
+      selectedServiceType = ServiceType.others;
+      print("✨ Selected: ServiceType.others");
     } else {
       selectedServiceType = ServiceType.others;
+      print("⚠️ Unknown category → defaulting to ServiceType.others");
     }
 
     // Category ID
@@ -293,14 +312,24 @@ Category ID: $catid
                   },
                 ),
                 const SizedBox(height: 10),
-                if (type.toString() == "Airport Pickup" ||
-                    type.toString() == "Ride")
+
+// CAR
+                if (type.toString().toLowerCase() == "airport pickup" ||
+                    type.toString().toLowerCase() == "ride")
                   car(),
-                if (type.toString() == "Accommodation Assistance" ||
-                    type.toString() == "Rental Services")
+
+// COLOCATION
+                if (type.toString().toLowerCase() ==
+                        "accommodation assistance" ||
+                    type.toString().toLowerCase() == "rental services")
                   Colocation(),
-                if (type.toString() == "Paper Service") paper(),
-                if (type.toString() == "Other Services") Others(),
+
+// PAPER
+                if (type.toString().toLowerCase() == "paper service") paper(),
+
+// OTHERS
+                if (type.toString().toLowerCase() == "other services") Others(),
+
                 SizedBox(
                   height: 120,
                 )
@@ -331,9 +360,9 @@ Category ID: $catid
               ),
             );
 
-            if (result != null && result is List<String>) {
+            if (result != null && result is List<File>) {
               setState(() {
-                roomPictures = result;
+                roomPictures = result.map((f) => f.path).toList();
               });
             }
           },
@@ -450,10 +479,11 @@ Category ID: $catid
                 builder: (_) => MediaManagerPage(initialMedia: carPictures),
               ),
             );
-
-            if (result != null && result is List<String>) {
+            print("i m here");
+            print(result);
+            if (result != null && result is List<File>) {
               setState(() {
-                carPictures = result;
+                carPictures = result.map((f) => f.path).toList();
               });
             }
           },
@@ -840,27 +870,135 @@ Category ID: $catid
     );
   }
 
-  Future<void> callAddServiceAPI(ServiceType selectedServiceType) async {
-    _showLoadingDialog();
+  Future<Map<ServiceType, int>> fetchCategoryIds() async {
+    print("====================================");
+    print("📡 FETCHING CATEGORY IDS...");
+    print("====================================");
+
+    final Map<ServiceType, int> categoryIds = {};
+
     try {
-      print("pst");
       final dio = Dio();
       final String url =
-          "https://api.canbridgeapp.com/api/provider/packages/${1}/add-service";
+          "https://apis.nuancestraiteur.com/api/common/categories";
+      final String token = "Bearer ${constants.token}";
+
+      print("🔗 URL: $url");
+      print("🔐 Token: $token");
+      print("🛠 Headers being sent:");
+      print({
+        "Authorization": token,
+        "Accept": "application/json",
+      });
+
+      print("\n🚀 Sending GET request…");
+
+      final response = await dio.get(
+        url,
+        options: Options(
+          headers: {
+            "Authorization": token,
+            "Accept": "application/json",
+          },
+        ),
+      );
+
+      print("\n📥 RESPONSE RECEIVED!");
+      print("Status Code: ${response.statusCode}");
+      print("Headers:\n${response.headers.map}");
+      print("Raw Response Data Preview:");
+      print(response.data.toString().substring(
+          0,
+          response.data.toString().length > 500
+              ? 500
+              : response.data.toString().length));
+
+      if (response.statusCode == 200) {
+        print("✅ Server returned SUCCESS (200)");
+
+        final List<dynamic> data = response.data['data'];
+
+        print("📦 Categories Count: ${data.length}");
+
+        for (var cat in data) {
+          final name = cat['name'];
+          final id = cat['id'];
+
+          print("\n➡️ Category Found: $name (ID: $id)");
+
+          switch (name.toString().toLowerCase()) {
+            case 'airport pickup':
+              categoryIds[ServiceType.car] = id;
+              print("   ✔️ Mapped to ServiceType.car");
+              break;
+
+            case 'rental services':
+              categoryIds[ServiceType.rental] = id;
+              print("   ✔️ Mapped to ServiceType.rental");
+              break;
+
+            case 'paper service':
+              categoryIds[ServiceType.paper] = id;
+              print("   ✔️ Mapped to ServiceType.paper");
+              break;
+
+            case 'ride':
+              categoryIds[ServiceType.ride] = id;
+              print("   ✔️ Mapped to ServiceType.ride");
+              break;
+
+            case 'other services':
+              categoryIds[ServiceType.others] = id;
+              print("   ✔️ Mapped to ServiceType.others");
+              break;
+
+            case 'accommodation assistance':
+              categoryIds[ServiceType.colocation] = id;
+              print("   ✔️ Mapped to ServiceType.colocation");
+              break;
+
+            default:
+              print("   ⚠️ Unknown category: $name - NOT MAPPED");
+          }
+        }
+      } else {
+        print("❌ FAILED - Status code: ${response.statusCode}");
+        print("Server Data: ${response.data}");
+      }
+    } catch (e, stack) {
+      print("❌ EXCEPTION THROWN!");
+      print("Error: $e");
+      print("Stack Trace:");
+      print(stack);
+    }
+
+    print("\n====================================");
+    print("🏁 FINAL CATEGORY MAP:");
+    categoryIds.forEach((key, value) {
+      print(" - ${key.toString()} => $value");
+    });
+    print("====================================\n");
+
+    return categoryIds;
+  }
+
+  Future<void> callAddServiceAPI(ServiceType selectedServiceType) async {
+    print("🚀 callAddServiceAPI started with type: $selectedServiceType");
+
+    _showLoadingDialog();
+
+    try {
+      final dio = Dio();
+      final String url =
+          "https://apis.nuancestraiteur.com/api/provider/packages/${widget.packageId}/add-service";
       final String token = "Bearer ${constants.token}";
 
       print("🔗 Request URL: $url");
 
-      final Map<ServiceType, int> categoryIds = {
-        ServiceType.car: 1,
-        ServiceType.rental: 3,
-        ServiceType.paper: 4,
-        ServiceType.ride: 5,
-        ServiceType.others: 6,
-        ServiceType.colocation: 7,
-      };
-
+      // Fetch category IDs
+      final Map<ServiceType, int> categoryIds = await fetchCategoryIds();
       final int? categoryId = categoryIds[selectedServiceType];
+
       if (categoryId == null) {
         print("❌ Category ID not found");
         Navigator.pop(context);
@@ -868,165 +1006,225 @@ Category ID: $catid
       }
 
       final formMap = <String, dynamic>{};
-      formMap["_method"] = "PUT"; // Laravel method spoofing
+      formMap["_method"] = "PUT";
+
+      print("🔄 Adding OLD services (${widget.services.length})");
+
+      // -------------------------------------------------------------------------
+      // 1️⃣ KEEP OLD SERVICES (same as your second function)
+      // -------------------------------------------------------------------------
+      for (int i = 0; i < widget.services.length; i++) {
+        final s = widget.services[i];
+        final prefix = "services[$i]";
+
+        // Keep only services with different category
+        if (s.category?.id == categoryId) continue;
+
+        print("➡️ Keeping old service #$i");
+
+        formMap["$prefix[category_id]"] = s.category?.id.toString() ?? "";
+        formMap["$prefix[price]"] = s.price ?? "";
+
+        // Car Registration
+        if (s.carRegistration != null && s.carRegistration!.isNotEmpty) {
+          final url = s.carRegistration!.first;
+          final file = await _urlToFile(url, pp.basename(url));
+          formMap["$prefix[car_registration]"] =
+              await MultipartFile.fromFile(file.path);
+        }
+
+        // Car Pictures
+        if (s.carPictures != null) {
+          for (int j = 0; j < s.carPictures!.length; j++) {
+            final file = await _urlToFile(
+                s.carPictures![j], pp.basename(s.carPictures![j]));
+            formMap["$prefix[car_pictures][$j]"] =
+                await MultipartFile.fromFile(file.path);
+          }
+        }
+
+        // Room Pictures
+        if (s.roomPictures != null) {
+          for (int j = 0; j < s.roomPictures!.length; j++) {
+            final file = await _urlToFile(
+                s.roomPictures![j], pp.basename(s.roomPictures![j]));
+            formMap["$prefix[room_pictures][$j]"] =
+                await MultipartFile.fromFile(file.path);
+          }
+        }
+
+        // Passengers
+        if (s.passengersCount != null) {
+          formMap["$prefix[passengers_count]"] = s.passengersCount.toString();
+        }
+
+        // Guests count
+        if (s.guestsCount != null) {
+          formMap["$prefix[guests_count]"] = s.guestsCount.toString();
+        }
+
+        // Per-night price
+        if (s.servicePricePerNight != null) {
+          formMap["$prefix[service_price_per_night]"] =
+              s.servicePricePerNight.toString();
+        }
+
+        // Price per km
+        if (s.pricePerKm != null) {
+          formMap["$prefix[price_per_km]"] = s.pricePerKm.toString();
+        }
+
+        // Paper service old structure (keep old data)
+        if (s.paperServicesData != null) {
+          s.paperServicesData!.forEach((key, value) {
+            formMap["$prefix[paper_services_data][$key][price]"] =
+                value["price"].toString();
+            formMap["$prefix[paper_services_data][$key][selected]"] =
+                value["selected"].toString();
+          });
+        }
+
+        // Ride service included
+        if (s.rideServiceIncluded == true) {
+          formMap["$prefix[ride_service_included]"] = "1";
+          formMap["$prefix[ride_service_hourly_rate]"] =
+              s.rideServiceHourlyRate?.toString() ?? "0";
+        }
+      }
+
+      // -------------------------------------------------------------------------
+      // 2️⃣  ADD NEW SERVICE (same logic you used originally)
+      // -------------------------------------------------------------------------
+
+      final newIndex =
+          formMap.keys.where((k) => k.startsWith("services[")).length;
+
+      final prefix = "services[$newIndex]";
 
       switch (selectedServiceType) {
         case ServiceType.car:
-          if (carRegistrationImages.isEmpty || carPictures.isEmpty) {
-            print("❌ Add car registration and pictures.");
-            return;
-          }
-
-          final passengers = int.tryParse(carPassengerController.text) ?? 0;
-          if (passengers > 8) {
-            print("❌ Max 8 passengers allowed.");
-            return;
-          }
-
-          formMap.addAll({
-            "services[0][category_id]": "$categoryId",
-            "services[0][price]": carPriceController.text,
-            "services[0][passengers_count]": carPassengerController.text,
-            "services[0][price_per_km]": "100",
-            "services[0][car_registration]": await MultipartFile.fromFile(
-              carRegistrationImages.first,
-              filename: pp.basename(carRegistrationImages.first),
-            ),
-          });
-
-          for (int i = 0; i < carPictures.length; i++) {
-            formMap["services[0][car_pictures][$i]"] =
-                await MultipartFile.fromFile(
-              carPictures[i],
-              filename: pp.basename(carPictures[i]),
-            );
-          }
-          break;
         case ServiceType.ride:
-          if (carRegistrationImages.isEmpty || carPictures.isEmpty) {
-            print("❌ Add car registration and pictures.");
-            return;
-          }
+          print("🚗 Adding new car/ride service…");
 
           final passengers = int.tryParse(carPassengerController.text) ?? 0;
           if (passengers > 8) {
             print("❌ Max 8 passengers allowed.");
+            Navigator.pop(context);
+            return;
+          }
+          if (carRegistrationImages.isEmpty || carPictures.isEmpty) {
+            print("❌ Missing car registration or pictures.");
+            Navigator.pop(context);
             return;
           }
 
+          final regFile = await getLocalFile(carRegistrationImages.first);
+
           formMap.addAll({
-            "services[0][category_id]": "$categoryId",
-            "services[0][price]": carPriceController.text,
-            "services[0][passengers_count]": carPassengerController.text,
-            "services[0][price_per_km]": "100",
-            "services[0][car_registration]": await MultipartFile.fromFile(
-              carRegistrationImages.first,
-              filename: pp.basename(carRegistrationImages.first),
+            "$prefix[category_id]": categoryId.toString(),
+            "$prefix[price]": "0",
+            "$prefix[passengers_count]": carPassengerController.text,
+            "$prefix[price_per_km]": carPriceController.text,
+            "$prefix[car_registration]": await MultipartFile.fromFile(
+              regFile.path,
+              filename: pp.basename(regFile.path),
             ),
           });
 
           for (int i = 0; i < carPictures.length; i++) {
-            formMap["services[0][car_pictures][$i]"] =
-                await MultipartFile.fromFile(
-              carPictures[i],
-              filename: pp.basename(carPictures[i]),
-            );
+            final img = await getLocalFile(carPictures[i]);
+            formMap["$prefix[car_pictures][$i]"] =
+                await MultipartFile.fromFile(img.path);
           }
           break;
 
         case ServiceType.paper:
+          print("📄 Adding new paper service…");
+
           if (selectedIndexes.isEmpty) {
             print("❌ No paper services selected.");
+            Navigator.pop(context);
             return;
           }
-          print("mehdi");
-          for (int index in selectedIndexes) {
-            if (index >= services.length ||
-                index >= paperServicePriceControllers.length) {
-              print("❌ Selected index $index out of range.");
-              return;
-            }
 
-            final serviceKey = services[index]; // e.g. "SIN number"
-            final price = paperServicePriceControllers[index].text;
+          List<String> keys = [
+            "health_card",
+            "id_card",
+            "address_of_residence",
+            "sim_number",
+            "phone_number",
+            "bank_account",
+          ];
 
-            // Correct structure: services[ServiceName][price] and category_id
-            formMap["services[services][$serviceKey][price]"] = price;
-            // replace with your real category ID (e.g. 1)
+          double total = 0;
+
+          for (int i = 0; i < keys.length; i++) {
+            final k = keys[i];
+            final val = paperServicePriceControllers[i].text.trim();
+            final selected = selectedIndexes.contains(i);
+
+            formMap["$prefix[services][$k][price]"] = selected ? val : "0";
+            formMap["$prefix[services][$k][selected]"] = selected ? "1" : "0";
+
+            total += selected ? (double.tryParse(val) ?? 0) : 0;
           }
 
-          // Required field
+          formMap["$prefix[category_id]"] = categoryId.toString();
+          formMap["$prefix[price]"] = total.toString();
           formMap["address_of_residence"] = "test";
-          formMap["services[category_id]"] = categoryId.toString();
-          // Optional ride service
-          formMap["ride_service_included"] = rideServiceEnabled;
-          if (rideServiceEnabled) {
-            formMap["ride_service_hourly_rate"] = rideHourlyRateController.text;
-          }
-
-          // Optional (if updating via POST method override)
-          formMap["_method"] = "PUT";
 
           break;
 
         case ServiceType.others:
           formMap.addAll({
-            "services[0][category_id]": "$categoryId",
-            "services[0][service_description]":
-                othersDescriptionController.text,
-            "services[0][service_price]": othersPriceController.text,
-            "services[0][price]": othersPriceController.text,
+            "$prefix[category_id]": categoryId.toString(),
+            "$prefix[service_description]": othersDescriptionController.text,
+            "$prefix[service_price]": othersPriceController.text,
+            "$prefix[price]": othersPriceController.text,
           });
           break;
 
         case ServiceType.colocation:
           formMap.addAll({
-            "services[0][category_id]": "$categoryId",
-            "services[0][service_price_per_night]":
-                colocationPriceController.text,
-            "services[0][guests]": "2",
-            "services[0][price]": "40",
-            "services[0][guests_count]": colocationPassengerController.text,
+            "$prefix[category_id]": categoryId.toString(),
+            "$prefix[service_price_per_night]": colocationPriceController.text,
+            "$prefix[guests_count]": colocationPassengerController.text,
+            "$prefix[price]": "40",
           });
 
           for (int i = 0; i < roomPictures.length; i++) {
-            formMap["services[0][room_pictures][$i]"] =
-                await MultipartFile.fromFile(
-              roomPictures[i],
-              filename: pp.basename(roomPictures[i]),
-            );
+            final f = await getLocalFile(roomPictures[i]);
+            formMap["$prefix[room_pictures][$i]"] =
+                await MultipartFile.fromFile(f.path);
           }
           break;
 
         case ServiceType.rental:
           formMap.addAll({
-            "services[0][category_id]": "$categoryId",
-            "services[0][description]": colocationPassengerController.text,
-            "services[0][price]": colocationPriceController.text,
+            "$prefix[category_id]": categoryId.toString(),
+            "$prefix[description]": colocationPassengerController.text,
+            "$prefix[price]": colocationPriceController.text,
           });
 
           for (int i = 0; i < roomPictures.length; i++) {
-            formMap["services[0][room_pictures][$i]"] =
-                await MultipartFile.fromFile(
-              roomPictures[i],
-              filename: pp.basename(roomPictures[i]),
-            );
+            final f = await getLocalFile(roomPictures[i]);
+            formMap["$prefix[room_pictures][$i]"] =
+                await MultipartFile.fromFile(f.path);
           }
           break;
 
         default:
-          print("❌ Unsupported service type");
+          print("❌ Unsupported type");
           Navigator.pop(context);
           return;
       }
 
-      final formData = FormData.fromMap(formMap);
-      for (var field in formData.fields) {
-        print("📤 ${field.key}: ${field.value}");
-      }
+      // -------------------------------------------------------------------------
+      // 3️⃣ SEND REQUEST
+      // -------------------------------------------------------------------------
       final response = await dio.post(
         url,
-        data: formData,
+        data: FormData.fromMap(formMap),
         options: Options(
           headers: {
             "Authorization": token,
@@ -1036,21 +1234,62 @@ Category ID: $catid
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        print("✅ Service(s) added successfully: ${response.data}");
-        // widget.rebuild();
+        print("✅ Service(s) added successfully");
         Navigator.pop(context);
         Navigator.pop(context);
+
+        widget.rebuild(widget.data);
       } else {
+        print("❌ Error: ${response.data}");
         Navigator.pop(context);
-        print("❌ Error ${response.statusCode}: ${response.data}");
       }
-    } catch (error) {
+    } catch (e) {
       Navigator.pop(context);
-      print("❌ Exception: $error");
-      if (error is DioException && error.response != null) {
-        print("💥 Dio Error Response: ${error.response!.data}");
-      }
+      print("❌ Exception: $e");
     }
+  }
+
+  Future<File> getLocalFile(String pathOrUrl) async {
+    // 1️⃣ Already a local file
+    final file = File(pathOrUrl);
+    if (file.existsSync()) {
+      print("📁 Local file detected: $pathOrUrl");
+      return file;
+    }
+
+    // 2️⃣ It's an online URL → download
+    if (pathOrUrl.startsWith("http")) {
+      print("🌐 Downloading remote file: $pathOrUrl");
+
+      final filename = pp.basename(pathOrUrl);
+      final downloaded = await _urlToFile(pathOrUrl, filename);
+
+      print("📥 File downloaded locally to: ${downloaded.path}");
+      return downloaded;
+    }
+
+    // 3️⃣ Invalid input
+    throw Exception("❌ Not a valid file path or URL: $pathOrUrl");
+  }
+
+  Future<File> _urlToFile(String url, String filename) async {
+    final response = await http.get(Uri.parse(url));
+
+    // Use app temp dir instead of system temp
+    final tempDir = await path_provider.getTemporaryDirectory();
+
+    // Preserve extension
+    final ext =
+        pp.extension(filename).isNotEmpty ? pp.extension(filename) : ".jpg";
+
+    // Ensure unique name
+    final file =
+        File('${tempDir.path}/${DateTime.now().millisecondsSinceEpoch}$ext');
+
+    print("📂 Saving file locally at: ${file.path}");
+
+    await file.writeAsBytes(response.bodyBytes);
+    return file;
   }
 
   void printSelectedServiceData(ServiceType selectedServiceType) {

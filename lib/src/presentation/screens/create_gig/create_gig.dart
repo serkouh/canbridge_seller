@@ -60,7 +60,7 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
   Future<GigModel?> fetchGigPackage(int packageId) async {
     final Dio dio = Dio();
     final String url =
-        'https://api.canbridgeapp.com/api/provider/packages/$packageId';
+        'https://apis.nuancestraiteur.com/api/provider/packages/$packageId';
 
     try {
       // Set Authorization header
@@ -133,33 +133,93 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
     required String description,
     required String providerSection,
   }) async {
-    const String url = "https://api.canbridgeapp.com/api/provider/packages";
+    print("============================================");
+    print("🚀 SUBMIT PACKAGE — START");
+    print("============================================");
+
+    const String url = "https://apis.nuancestraiteur.com/api/provider/packages";
     final String token = 'Bearer ${constants.token}';
 
-    final uri = Uri.parse(url);
+    print("🔗 Endpoint URL:");
+    print("   $url");
 
-    var request = http.MultipartRequest('POST', uri)
-      ..headers['Authorization'] = token
-      ..fields['title'] = title
-      ..fields['description'] = description
-      ..fields['provider_section'] = providerSection;
+    print("🔑 Authorization Token:");
+    print("   $token");
+
+    print("📦 Payload Fields:");
+    print("   • title            = '$title'");
+    print("   • description      = '$description'");
+    print("   • provider_section = '$providerSection'");
+
+    final uri = Uri.parse(url);
+    print("🌐 Parsed URI: $uri");
+
+    print("🛠 Creating MultipartRequest...");
+    var request = http.MultipartRequest('POST', uri);
+
+    print("🧾 Setting headers...");
+    request.headers['Authorization'] = token;
+
+    print("🧩 Adding form fields...");
+    request.fields['title'] = title;
+    request.fields['description'] = description;
+    //request.fields['provider_section'] = providerSection;
+
+    print("📨 Final Request Details:");
+    print("   • Method  : ${request.method}");
+    print("   • URL     : ${request.url}");
+    print("   • Headers : ${request.headers}");
+    print("   • Fields  : ${request.fields}");
 
     try {
+      print("⏳ Sending request...");
       final response = await request.send();
+
+      print("📥 Response received!");
+      print("   • Status Code: ${response.statusCode}");
+      print("   • Reason     : ${response.reasonPhrase}");
+
+      print("📖 Reading response body...");
       final responseBody = await response.stream.bytesToString();
 
+      print("📄 Raw Response Body:");
+      print(responseBody);
+
       if (response.statusCode == 200 || response.statusCode == 201) {
+        print("✅ SUCCESS — Package created");
+
+        print("🧠 Decoding JSON...");
         final decoded = jsonDecode(responseBody);
+
+        print("📦 Decoded JSON:");
+        print(decoded);
+
         final int packageId = decoded['package'];
-        print("✅ Package created with ID: $packageId");
+
+        print("🎯 Extracted Package ID:");
+        print("   👉 $packageId");
+
+        print("============================================");
+        print("🎉 SUBMIT PACKAGE — SUCCESS");
+        print("============================================");
+
         return packageId;
       } else {
-        print("❌ Error: ${response.statusCode}");
-        print("Body: $responseBody");
+        print("❌ FAILED — Non-success status code");
+        print("   • Status Code: ${response.statusCode}");
+        print("   • Response Body:");
+        print(responseBody);
       }
-    } catch (e) {
-      print("⚠️ Exception: $e");
+    } catch (e, stack) {
+      print("🚨 EXCEPTION OCCURRED DURING PACKAGE SUBMISSION");
+      print("   • Exception: $e");
+      print("   • Stacktrace:");
+      print(stack.toString());
     }
+
+    print("============================================");
+    print("🏁 SUBMIT PACKAGE — END (FAILED)");
+    print("============================================");
 
     return null; // return null if failed
   }
@@ -232,7 +292,7 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
                                 } else {
                                   toastWidget(
                                       message:
-                                          "Une erreur s’est produite lors de la sauvegarde.",
+                                          "An error occurred while saving.",
                                       isError: true);
                                 }
                               } else {
@@ -241,7 +301,7 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
                                   Navigator.pop(context);
                                 toastWidget(
                                     message:
-                                        "Veuillez remplir le titre et la description.",
+                                        "Please fill in the title and description.",
                                     isError: true);
                                 print("Please fill title and description");
                               }
@@ -250,7 +310,7 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
                             // ❌ On exception
                             if (Navigator.canPop(context))
                               Navigator.pop(context);
-                            toastWidget(message: "Erreur : $e", isError: true);
+                            toastWidget(message: "Error: $e", isError: true);
                             print("Error: $e");
                           } finally {
                             // ✅ Ensure loader dismissed even if something unexpected happens
@@ -524,6 +584,8 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
                             index < subServicestosend.length;
                             index++)
                           CartItem(
+                            rebuild: loadGig,
+                            packageId: packageId ?? 0,
                             services: subServicestosend,
                             data: subServicestosend[index],
                           )
@@ -565,13 +627,16 @@ class _CreateGigScreenState extends State<CreateGigScreen> {
 }
 
 class CartItem extends StatefulWidget {
+  final Function() rebuild;
   final ServiceModelbeta data;
   final List<ServiceModelbeta> services;
-
+  final int packageId;
   const CartItem({
     Key? key,
     required this.data,
+    required this.rebuild,
     required this.services,
+    required this.packageId,
   }) : super(key: key);
 
   @override
@@ -631,11 +696,11 @@ class _CartItemState extends State<CartItem> {
                       context,
                       MaterialPageRoute(
                         builder: (context) => EditSubServiceWidget(
+                          packageId: widget.packageId,
                           services: widget.services,
                           data: itemData,
                           rebuild: (updatedData) {
-                            // Refresh the parent widget if needed
-                            setState(() {});
+                            widget.rebuild();
                           },
                         ),
                       ),
@@ -731,14 +796,15 @@ class _CartItemState extends State<CartItem> {
 }
 
 class UpdateGigScreen extends StatefulWidget {
-  UpdateGigScreen({
-    super.key,
-    required this.initialData,
-    required this.onUpdate,
-  });
+  UpdateGigScreen(
+      {super.key,
+      required this.initialData,
+      required this.onUpdate,
+      this.activeStep = 0});
+  int activeStep = 0;
 
   GigModel initialData;
-  final Function(GigModel) onUpdate;
+  final Function() onUpdate;
 
   @override
   State<UpdateGigScreen> createState() => _UpdateGigScreenState();
@@ -754,42 +820,117 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
 
   late List<ServiceModelbeta> subServices;
   List subServicesdynamic = [];
-
   Future fetchGigPackage() async {
+    print("============================================");
+    print("🚀 FETCHING GIG PACKAGE");
+    print("============================================");
+
     final Dio dio = Dio();
     final String url =
-        'https://api.canbridgeapp.com/api/provider/packages/${widget.initialData.id}';
+        'https://apis.nuancestraiteur.com/api/provider/packages/${widget.initialData.id}';
+
+    print("🔗 Request URL: $url");
 
     try {
+      // Print token
+      print("🔑 Using Token: ${constants.token}");
+
       // Set Authorization header
       final Map<String, String> headers = {
-        'Authorization':
-            'Bearer ${constants.token}', // Make sure `constants.token` is defined
+        'Authorization': 'Bearer ${constants.token}',
         'Accept': 'application/json',
       };
+
+      print("📨 Request Headers:");
+      headers.forEach((k, v) => print("   • $k: $v"));
+
+      print("🌐 Sending GET request...");
 
       final response = await dio.get(
         url,
         options: Options(headers: headers),
       );
 
+      print("📥 Received Response:");
+      print("   • Status Code: ${response.statusCode}");
+      print("   • Raw Body: ${response.data}");
+
       if (response.statusCode == 200) {
+        print("✅ Status 200 OK — Parsing data...");
+
         final data = response.data['data'];
+
+        print("📦 Parsed data object: $data");
+
+        print("🧠 Mapping JSON → GigModel...");
+        final parsedModel = GigModel.fromJson(data);
+
+        print("🎯 Parsed Title: ${parsedModel.title}");
+        print("📝 Parsed Description: ${parsedModel.description}");
+        print("📌 Parsed Provider Section: ${parsedModel.providerSection}");
+        print("🧩 Parsed Services count: ${parsedModel.services.length}");
+        print("🧩 Parsed Services: ${subServices[0].category?.name ?? ""}");
+
+        print("🔄 Updating State...");
         setState(() {
-          widget.initialData = GigModel.fromJson(data);
-          titleController.text = widget.initialData.title;
-          descriptionController.text = widget.initialData.description;
-          sectionController.text = widget.initialData.providerSection ?? '';
-          subServices = widget.initialData.services;
+          widget.initialData = parsedModel;
+          titleController.text = parsedModel.title;
+          descriptionController.text = parsedModel.description;
+          sectionController.text = parsedModel.providerSection ?? '';
+          subServices = parsedModel.services;
         });
+
+        print("📌 Controllers updated:");
+        print("   • titleController: ${titleController.text}");
+        print("   • descriptionController: ${descriptionController.text}");
+        print("   • sectionController: ${sectionController.text}");
+        print("   • services loaded: ${subServices.length}");
+
+        print("🎉 DONE FETCHING PACKAGE");
       } else {
-        print('❌ Failed to fetch data. Status Code: ${response.statusCode}');
+        print("❌ Failed to fetch data. Status Code: ${response.statusCode}");
+        print("❌ Response body: ${response.data}");
         return null;
       }
     } catch (e) {
-      print('❌ Error fetching gig package: $e');
-      return null;
+      if (e is DioException) {
+        print("============================================");
+        print("🚨 SERVER REJECTED REQUEST (422)");
+        print("============================================");
+
+        print("📌 Status Code: ${e.response?.statusCode}");
+        print("📦 SERVER RESPONSE BODY:");
+        print(e.response?.data);
+
+        print("📤 SENT DATA:");
+        print(e.requestOptions.data);
+
+        if (e.response?.data is Map) {
+          final data = e.response!.data as Map;
+
+          if (data['message'] != null) {
+            print("💬 Server message: ${data['message']}");
+          }
+
+          if (data['errors'] != null) {
+            print("🧾 Validation errors:");
+            (data['errors'] as Map).forEach((key, value) {
+              print("   • $key → $value");
+            });
+          }
+        }
+
+        print("============================================");
+      } else {
+        print("❌ Unknown error: $e");
+      }
+
+      return false;
     }
+
+    print("============================================");
+    print("🏁 END OF FETCH GIG PACKAGE");
+    print("============================================");
   }
 
   int activeStep = 0;
@@ -801,6 +942,7 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
     descriptionController.text = widget.initialData.description;
     sectionController.text = widget.initialData.providerSection ?? '';
     subServices = widget.initialData.services;
+    activeStep = widget.activeStep;
   }
 
   /// Function to print all gig data from the form
@@ -840,12 +982,15 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
                         buttonWidth: MediaQuery.of(context).size.width * 0.9,
                         function: () async {
                           if (activeStep == 0) {
+                            await updateGigTitleAndDescription();
                             setState(() => activeStep = 1);
                           } else {
-                            _updateGig();
+                            widget.onUpdate();
+                            await fetchGigPackage();
+                            Navigator.pop(context);
                           }
                         },
-                        text: activeStep == 0 ? "Next" : "Update Gig",
+                        text: activeStep == 0 ? "Next" : "Close",
                         fontSize: constants.responsiveFontSize20,
                         padding: constants.responsivePadding15,
                         hasShadow: true,
@@ -932,7 +1077,7 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
                                   isEnabled: true,
                                   filledColor: ColorConstants().screenColor,
                                 ),
-                                const SizedBox(height: 12),
+                                /* const SizedBox(height: 12),
                                 TextFieldWidget(
                                   controller: sectionController,
                                   hintText: "Tell others about yourself",
@@ -953,7 +1098,7 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
                                   showIcon: false,
                                   isEnabled: true,
                                   filledColor: ColorConstants().screenColor,
-                                ),
+                                ),*/
                                 const SizedBox(height: 20)
                               ])),
                       const SizedBox(height: 16),
@@ -1004,8 +1149,9 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
                                           services:
                                               widget.initialData.services ?? [],
                                           packageId: widget.initialData.id ?? 0,
-                                          rebuild: (packageId) {
-                                            fetchGigPackage();
+                                          rebuild: (packageId) async {
+                                            await fetchGigPackage();
+                                            widget.onUpdate();
                                           },
                                           //  data: subServicesdynamic,
                                         ),
@@ -1047,12 +1193,30 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
                         ))
                       ]),
                       const SizedBox(height: 8),
-                      for (int index = 0;
-                          index < widget.initialData.services.length;
-                          index++)
+                      for (int index = 0; index < subServices.length; index++)
                         CartItem(
-                          services: widget.initialData.services,
-                          data: widget.initialData.services[index],
+                          rebuild: () async {
+                            print("i m updating");
+                            widget.onUpdate();
+                            await fetchGigPackage();
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => UpdateGigScreen(
+                                  initialData: widget.initialData,
+                                  activeStep: 1,
+                                  onUpdate: () {
+                                    // Handle updated gig here (maybe refresh the list)
+                                    widget.onUpdate();
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                          packageId: widget.initialData.id,
+                          services: subServices,
+                          data: subServices[index],
                         ),
                       const SizedBox(height: 80), // Space for floating button
                     ],
@@ -1066,10 +1230,132 @@ class _UpdateGigScreenState extends State<UpdateGigScreen> {
     );
   }
 
+  Future<bool> updateGigTitleAndDescription() async {
+    print("============================================");
+    print("✏️ UPDATE GIG — TITLE & DESCRIPTION");
+    print("============================================");
+
+    final String newTitle = titleController.text.trim();
+    final String newDescription = descriptionController.text.trim();
+
+    print("📝 Current form values:");
+    print("   • New title       : '$newTitle'");
+    print("   • New description : '$newDescription'");
+
+    print("📦 Existing gig values:");
+    print("   • Old title       : '${widget.initialData.title}'");
+    print("   • Old description : '${widget.initialData.description}'");
+
+    // 🔴 Validation
+    if (newTitle.isEmpty) {
+      print("❌ VALIDATION FAILED: Title is empty");
+      toastWidget(message: "Title is required", isError: true);
+      return false;
+    }
+
+    if (newDescription.isEmpty) {
+      print("❌ VALIDATION FAILED: Description is empty");
+      toastWidget(message: "Description is required", isError: true);
+      return false;
+    }
+
+    // ⛔ No changes
+    if (newTitle == widget.initialData.title &&
+        newDescription == widget.initialData.description) {
+      print("ℹ️ NO CHANGES DETECTED — Skipping API call");
+      return true;
+    }
+
+    final String url =
+        "https://apis.nuancestraiteur.com/api/provider/packages/${widget.initialData.id}";
+
+    print("🔗 API URL:");
+    print("   $url");
+
+    print("🔑 Using token:");
+    print("   ${constants.token}");
+
+    final Dio dio = Dio();
+
+    try {
+      print("🧾 Preparing FormData...");
+      final form = FormData.fromMap({
+        "_method": "PUT",
+        "title": newTitle,
+        "description": newDescription,
+      });
+
+      print("📤 FormData fields:");
+      form.fields.forEach((f) => print("   • ${f.key}: ${f.value}"));
+
+      print("🌐 Sending POST request...");
+      final response = await dio.post(
+        url,
+        data: form,
+        options: Options(headers: {
+          "Authorization": "Bearer ${constants.token}",
+          "Accept": "application/json",
+          "Content-Type": "multipart/form-data",
+        }),
+      );
+
+      print("📥 Response received:");
+      print("   • Status Code: ${response.statusCode}");
+      print("   • Body: ${response.data}");
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print("✅ UPDATE SUCCESSFUL");
+
+        print("🔄 Updating local widget.initialData...");
+
+        print("🎉 Local state updated successfully");
+        return true;
+      } else {
+        print("❌ UPDATE FAILED — Non-success status");
+        toastWidget(message: "Failed to update package", isError: true);
+        return false;
+      }
+    } catch (e) {
+      if (e is DioException) {
+        print("============================================");
+        print("🚨 SERVER REJECTED REQUEST (422)");
+        print("============================================");
+
+        print("📌 Status Code: ${e.response?.statusCode}");
+        print("📦 SERVER RESPONSE BODY:");
+        print(e.response?.data);
+
+        print("📤 SENT DATA:");
+        print(e.requestOptions.data);
+
+        if (e.response?.data is Map) {
+          final data = e.response!.data as Map;
+
+          if (data['message'] != null) {
+            print("💬 Server message: ${data['message']}");
+          }
+
+          if (data['errors'] != null) {
+            print("🧾 Validation errors:");
+            (data['errors'] as Map).forEach((key, value) {
+              print("   • $key → $value");
+            });
+          }
+        }
+
+        print("============================================");
+      } else {
+        print("❌ Unknown error: $e");
+      }
+
+      return false;
+    }
+  }
+
   void _updateGig() {
     // Your update API call here
     print("Updating gig: ${titleController.text}");
-    widget.onUpdate(widget.initialData);
+    widget.onUpdate();
     Navigator.pop(context);
     ; // Close after updating
   }

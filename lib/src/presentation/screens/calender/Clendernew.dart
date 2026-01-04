@@ -35,7 +35,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Future<void> fetchOrders() async {
     try {
       final response = await http.get(
-        Uri.parse('https://api.canbridgeapp.com/api/provider/order'),
+        Uri.parse('https://apis.nuancestraiteur.com/api/provider/order'),
         headers: {
           'Authorization': 'Bearer ${constants.token}',
           'Accept': 'application/json',

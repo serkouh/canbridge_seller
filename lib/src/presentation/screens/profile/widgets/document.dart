@@ -11,122 +11,221 @@ import 'package:flutter_pdfview/flutter_pdfview.dart' as pdf;
 import '../../../../../main.dart';
 import '../../../widgets/heading.dart';
 
-class DocumentWidget extends StatelessWidget {
-  DocumentWidget({
+class DocumentWidget extends StatefulWidget {
+  final String? expDate;
+  final String title;
+  final String? imgUrl;
+
+  const DocumentWidget({
     super.key,
     required this.title,
     required this.imgUrl,
     required this.expDate,
   });
-  final String? expDate;
-  final String title;
+
+  @override
+  State<DocumentWidget> createState() => _DocumentWidgetState();
+}
+
+class _DocumentWidgetState extends State<DocumentWidget> {
   File? selectedFile;
-  String? imgUrl;
   String? fileName;
+
+  bool isImage(String path) {
+    final ext = path.toLowerCase();
+    return ext.endsWith(".jpg") ||
+        ext.endsWith(".jpeg") ||
+        ext.endsWith(".png");
+  }
+
+  bool isPdf(String path) => path.toLowerCase().endsWith(".pdf");
 
   @override
   Widget build(BuildContext context) {
+    final previewWidget = _buildPreview();
+
+    return Card(
+      margin: EdgeInsets.symmetric(
+        vertical: 16,
+        horizontal: 20,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      elevation: 4,
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title Section
+            Text(
+              widget.title,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: ColorConstants().primaryColor,
+              ),
+            ),
+            SizedBox(height: 8),
+
+            // Expiration Date Section
+            ExpirationDateWidget(expDate: widget.expDate),
+            SizedBox(height: 16),
+
+            // File Preview Section
+            GestureDetector(
+              onTap: pickFile,
+              child: previewWidget,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// ----------------------------------------------------------
+  /// PREVIEW BUILDER
+  /// ----------------------------------------------------------
+  Widget _buildPreview() {
+    final file = selectedFile;
+    final hasSelected = file != null;
+
+    if (hasSelected) {
+      final path = file!.path;
+
+      return _buildPreviewBox(
+        child: isImage(path)
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.file(
+                  file,
+                  height: 120,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              )
+            : isPdf(path)
+                ? _buildPdfPreview(basename(path))
+                : _buildFilePreview(basename(path)),
+        label: basename(path),
+      );
+    }
+
+    if ((widget.imgUrl ?? "").isNotEmpty) {
+      final url = widget.imgUrl!;
+
+      return _buildPreviewBox(
+        child: isImage(url)
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  url,
+                  height: 120,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      _buildFilePreview("File preview not available"),
+                ),
+              )
+            : _buildFilePreview("Preview not available"),
+        label: basename(url),
+      );
+    }
+
+    return _buildPreviewBox(
+      child: _buildFilePreview("No document selected"),
+      label: "",
+    );
+  }
+
+  /// ----------------------------------------------------------
+  /// PREVIEW BOX
+  /// ----------------------------------------------------------
+  Widget _buildPreviewBox({required Widget child, required String label}) {
     return Container(
-      width: MediaQuery.of(context).size.width,
-      padding: EdgeInsets.all(constants.responsivePadding20),
-      margin: EdgeInsets.only(
-          top: constants.responsivePadding10,
-          bottom: constants.responsivePadding10,
-          left: constants.responsivePadding20,
-          right: constants.responsivePadding20),
+      padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: ColorConstants().screenColor,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-              offset: const Offset(0, 0),
-              blurRadius: 9,
-              spreadRadius: 1,
-              color: ColorConstants().secondaryColor.withOpacity(0.1))
-        ],
+        borderRadius: BorderRadius.circular(12),
+        color: ColorConstants().backgroundcolor,
+        border:
+            Border.all(color: ColorConstants().borderColor.withOpacity(0.2)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: constants.responsiveFontSize16,
-                color: ColorConstants().secondaryColor),
-          ),
-          const SizedBox(
-            height: 10,
-          ),
-          ExpirationDateWidget(expDate: expDate), // Expiration date widget
-          const SizedBox(
-            height: 10,
-          ),
-          GestureDetector(
-            onTap: () {
-              pickFile();
-            },
-            child: Container(
-              height: 100,
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                      color: ColorConstants().secondaryColor.withOpacity(0.2))),
-              alignment: Alignment.center,
-              child: ((selectedFile?.path.length ?? 0) > 1)
-                  ? (selectedFile?.path.endsWith('.pdf') ?? false)
-                      ? pdf.PDFView(
-                          filePath: selectedFile?.path,
-                          enableSwipe: true,
-                          swipeHorizontal: true,
-                          autoSpacing: false,
-                          pageFling: true,
-                        )
-                      : Image.file(
-                          selectedFile!,
-                          fit: BoxFit.cover,
-                        )
-                  : imgUrl.toString().length > 5
-                      ? imgUrl.toString().endsWith('.pdf')
-                          ? pdf.PDFView(
-                              filePath: imgUrl.toString(),
-                              enableSwipe: true,
-                              swipeHorizontal: true,
-                              autoSpacing: false,
-                              pageFling: true,
-                            )
-                          : Image.network(
-                              imgUrl.toString(),
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Image.asset(
-                                'assets/images/no-record-found.png',
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                      : Text(
-                          "Document not chosen",
-                          style: TextStyle(
-                            color: ColorConstants().secondaryColor,
-                            fontWeight: FontWeight.w600,
-                            fontSize: constants.responsiveFontSize14,
-                          ),
-                        ),
+          child,
+          if (label.isNotEmpty) ...[
+            SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                fontSize: 12,
+                color: ColorConstants().secondaryColor,
+              ),
             ),
-          ),
+          ]
         ],
       ),
     );
   }
 
-  Future<void> pickFile() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.any,
+  /// ----------------------------------------------------------
+  /// FILE ICON PREVIEW
+  /// ----------------------------------------------------------
+  Widget _buildFilePreview(String title) {
+    return Column(
+      children: [
+        Icon(Icons.insert_drive_file_rounded,
+            size: 40, color: ColorConstants().secondaryColor),
+        SizedBox(height: 10),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 14,
+            color: ColorConstants().secondaryColor,
+          ),
+        ),
+      ],
     );
+  }
+
+  /// ----------------------------------------------------------
+  /// PDF PREVIEW
+  /// ----------------------------------------------------------
+  Widget _buildPdfPreview(String fileName) {
+    return Column(
+      children: [
+        Icon(Icons.picture_as_pdf_rounded, size: 40, color: Colors.redAccent),
+        SizedBox(height: 10),
+        Text(
+          fileName,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: FontWeight.w400,
+            fontSize: 14,
+            color: ColorConstants().secondaryColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// ----------------------------------------------------------
+  /// PICK FILE
+  /// ----------------------------------------------------------
+  Future<void> pickFile() async {
+    FilePickerResult? result =
+        await FilePicker.platform.pickFiles(type: FileType.any);
 
     if (result != null) {
-      selectedFile = File(result.files.single.path!);
-      fileName = basename(selectedFile?.path ?? "");
+      setState(() {
+        selectedFile = File(result.files.single.path!);
+        fileName = basename(selectedFile!.path);
+      });
     }
   }
 }
@@ -155,84 +254,55 @@ class _ExpirationDateWidgetState extends State<ExpirationDateWidget> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: MediaQuery.of(context).size.width,
-      padding: EdgeInsets.all(constants.responsivePadding20),
-      margin: EdgeInsets.only(
-          top: constants.responsivePadding10,
-          bottom: constants.responsivePadding10,
-          left: constants.responsivePadding20,
-          right: constants.responsivePadding20),
+      padding: EdgeInsets.all(20),
+      margin: EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: ColorConstants().screenColor,
-        borderRadius: BorderRadius.circular(10),
+        color: ColorConstants().backgroundcolor,
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-              offset: const Offset(0, 0),
-              blurRadius: 9,
-              spreadRadius: 1,
-              color: ColorConstants().secondaryColor.withOpacity(0.1))
+            offset: const Offset(0, 4),
+            blurRadius: 10,
+            color: ColorConstants().secondaryColor.withOpacity(0.1),
+          ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "Expiration Date",
-                style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: constants.responsiveFontSize16,
-                    color: ColorConstants().secondaryColor),
-              ),
-              GestureDetector(
-                onTap: () async {
-                  DateTime? selectedDate = await showDatePicker(
-                    context: context,
-                    initialDate: pickedDate == null
-                        ? DateTime.now()
-                        : DateTime.parse(pickedDate!),
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime(2101),
-                  );
-                  if (selectedDate != null) {
-                    setState(() {
-                      pickedDate = "${selectedDate.toLocal()}".split(' ')[0];
-                    });
-                  }
-                },
-                child: Text(
-                  "Pick Expiration Date",
-                  style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: constants.responsiveFontSize12,
-                      color: ColorConstants().primaryColor),
-                ),
-              ),
-            ],
+          Text(
+            "Expiration Date",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              color: ColorConstants().primaryColor,
+            ),
           ),
-          const SizedBox(
-            height: 10,
+          GestureDetector(
+            onTap: () async {
+              DateTime? selectedDate = await showDatePicker(
+                context: context,
+                initialDate: pickedDate == null
+                    ? DateTime.now()
+                    : DateTime.parse(pickedDate!),
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2101),
+              );
+              if (selectedDate != null) {
+                setState(() {
+                  pickedDate = "${selectedDate.toLocal()}".split(' ')[0];
+                });
+              }
+            },
+            child: Text(
+              "Pick Expiration Date",
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: ColorConstants().primaryColor,
+              ),
+            ),
           ),
-          // Display picked date if available
-          pickedDate != null
-              ? Text(
-                  "Picked Date: $pickedDate",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: constants.responsiveFontSize14,
-                    color: ColorConstants().secondaryColor,
-                  ),
-                )
-              : Text(
-                  "No date selected",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: constants.responsiveFontSize14,
-                    color: ColorConstants().secondaryColor,
-                  ),
-                ),
         ],
       ),
     );

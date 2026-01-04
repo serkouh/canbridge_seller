@@ -60,7 +60,7 @@ class _CalendarWithEventsState extends State<CalendarWithEvents> {
     required String url,
     required bool haveToken,
   }) async {
-    const String baseUrl = "https://api.canbridgeapp.com/api";
+    const String baseUrl = "https://apis.nuancestraiteur.com/api";
     var completeUrl = Uri.parse("$baseUrl$url");
     var headers = {
       'Content-Type': 'application/json',

@@ -10,7 +10,7 @@ import '../../presentation/widgets/toast.dart';
 import '../repository/api_repository.dart';
 
 class ApiRepositoryImpl extends ApiRepository {
-  String baseUrl = "https://api.canbridgeapp.com/api";
+  String baseUrl = "https://apis.nuancestraiteur.com/api";
   final Messages _messages = Messages();
 
   @override
@@ -34,51 +34,110 @@ class ApiRepositoryImpl extends ApiRepository {
       if (response.statusCode == 200 || response.statusCode == 201) {
         return mapResponse;
       } else {
-        toastWidget(message: mapResponse['message'], isError: true);
+        // toastWidget(message: mapResponse['message'], isError: true);
         return null;
       }
     } catch (error) {
       log("$error", name: "error");
-      toastWidget(message: error.toString(), isError: true);
+      // toastWidget(message: error.toString(), isError: true);
       return null;
     }
   }
 
   @override
-  Future<Map<String, dynamic>?> post(
-      {required String url,
-      required dynamic body,
-      required bool haveToken}) async {
+  Future<Map<String, dynamic>?> post({
+    required String url,
+    required dynamic body,
+    required bool haveToken,
+  }) async {
     var completeUrl = Uri.parse("$baseUrl$url");
-    log("$completeUrl", name: "url");
-    var jsonBody = jsonEncode(body);
 
-    log(jsonBody, name: "request");
+    // URL
+    print("➡️ POST URL: $completeUrl");
+    log("POST => $completeUrl", name: "URL");
+
+    // Raw body
+    print("➡️ RAW BODY: $body");
+    log("Raw Body => $body", name: "BODY");
+
+    // Encoded body
+    var jsonBody = jsonEncode(body);
+    print("➡️ JSON ENCODED BODY: $jsonBody");
+    log("JSON Body => $jsonBody", name: "ENCODED BODY");
+
+    // Headers
     var requestHeader = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
     };
+
+    // Token
     if (haveToken) {
-      log(constants.token, name: "token");
+      print("➡️ USING TOKEN: ${constants.token}");
+      log("Using Token => ${constants.token}", name: "TOKEN");
       requestHeader['Authorization'] = 'Bearer ${constants.token}';
     }
+
+    print("➡️ HEADERS: $requestHeader");
+    log("Headers => $requestHeader", name: "HEADERS");
+
     try {
-      var response =
-          await http.post(completeUrl, headers: requestHeader, body: jsonBody);
+      print("📤 SENDING REQUEST...");
+      log("Sending request...", name: "NETWORK");
 
-      log("Error in post response ${response.headers}",
-          name: "response header");
+      var response = await http.post(
+        completeUrl,
+        headers: requestHeader,
+        body: jsonBody,
+      );
 
-      final Map<String, dynamic> mapResponse = json.decode(response.body);
-      log("$mapResponse", name: "response body");
+      // Status
+      print("📥 STATUS CODE: ${response.statusCode}");
+      log("Status Code => ${response.statusCode}", name: "STATUS");
+
+      // Headers
+      print("📥 RESPONSE HEADERS: ${response.headers}");
+      log("Response Headers => ${response.headers}", name: "RESPONSE HEADERS");
+
+      // Raw body
+      print("📥 RAW RESPONSE BODY: ${response.body}");
+      log("Raw Response Body => ${response.body}", name: "RESPONSE RAW");
+
+      // Decode JSON
+      Map<String, dynamic>? mapResponse;
+      try {
+        mapResponse = json.decode(response.body);
+        print("📥 PARSED JSON: $mapResponse");
+        log("Parsed JSON => $mapResponse", name: "PARSED JSON");
+      } catch (e) {
+        print("❌ JSON DECODE ERROR: $e");
+        log("JSON Decode Error => $e", name: "JSON ERROR");
+
+        toastWidget(message: "Invalid JSON format", isError: true);
+        return null;
+      }
+
+      // Success
       if (response.statusCode == 200 || response.statusCode == 201) {
         return mapResponse;
       } else {
-        toastWidget(message: mapResponse['message'], isError: true);
+        print("❌ API ERROR MESSAGE: ${mapResponse!['message']}");
+        log("API Error Message => ${mapResponse['message']}",
+            name: "API ERROR");
+
+        toastWidget(
+          message: mapResponse['message'] ?? "Unknown error",
+          isError: true,
+        );
         return null;
       }
-    } catch (error) {
-      log("$error", name: "error");
+    } catch (error, stack) {
+      print("❌ EXCEPTION: $error");
+      print("❌ STACKTRACE: $stack");
+
+      log("Exception => $error", name: "EXCEPTION");
+      log("Stacktrace => $stack", name: "STACKTRACE");
+
       toastWidget(message: error.toString(), isError: true);
       return null;
     }

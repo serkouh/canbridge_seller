@@ -31,7 +31,7 @@ class ArrivalDetailsWidget extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Date and time of arrival', style: labelStyle),
+                const Text('Date of arrival', style: labelStyle),
                 const SizedBox(height: 4),
                 Text(dateTime, style: valueStyle),
               ],

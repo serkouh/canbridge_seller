@@ -1,5 +1,6 @@
 import 'package:canbridge_seller/src/core/initilize.dart';
 import 'package:canbridge_seller/src/presentation/screens/home/home.dart';
+import 'package:canbridge_seller/src/presentation/screens/login/forgot_password.dart';
 import 'package:flutter/foundation.dart';
 
 import '/src/presentation/widgets/cover.dart';
@@ -23,11 +24,11 @@ class LoginScreen extends StatelessWidget {
   static const routeName = "/Login-Screen";
   final _formKey = GlobalKey<FormState>();
   final TextEditingController emailController = TextEditingController(
-    text: kDebugMode ? 'provider@example.com' : '',
+    text: kDebugMode ? 'bderrahmane1999@gmail.com' : '',
   );
 
   final TextEditingController passwordController = TextEditingController(
-    text: kDebugMode ? 'password' : '',
+    text: kDebugMode ? 'Serkouh_2002' : '',
   );
   final UserController _userController = GetIt.I<UserController>();
 
@@ -121,6 +122,46 @@ class LoginScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(
+                height: 15,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => ForgotPasswordScreen()),
+                      );
+                    },
+                    child: Text(
+                      "Forgot password",
+                      style: TextStyle(
+                        color: ColorConstants().primaryColor,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              // const SizedBox(
+              //   height: 30,
+              // ),
+              // Align(
+              //   alignment: Alignment.centerRight,
+              //   child: Text(
+              //     "Forget your password",
+              //     style: TextStyle(
+              //         color: ColorConstants().primaryColor,
+              //         fontWeight: FontWeight.w500,
+              //         fontSize: responsiveFontSize13),
+              //   ),
+              // ),
+              const SizedBox(
                 height: 30,
               ),
               Consumer(builder: (context, ref, child) {
@@ -133,6 +174,7 @@ class LoginScreen extends StatelessWidget {
                     screenNotifier.updateLoading(isLoading: true);
                     if (_formKey.currentState!.validate()) {
                       await _userController.handleLogin(
+                          context: context,
                           email: emailController.text,
                           password: passwordController.text);
                     }

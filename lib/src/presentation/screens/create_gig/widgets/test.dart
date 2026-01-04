@@ -102,7 +102,7 @@ class _TestUploadPageState extends State<TestUploadPage> {
       });
 
       final response = await dio.post(
-        "https://api.canbridgeapp.com/api/provider/packages/14/add-service",
+        "https://apis.nuancestraiteur.com/api/provider/packages/14/add-service",
         data: formData,
         options: Options(
           headers: {

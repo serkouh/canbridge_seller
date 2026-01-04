@@ -27,55 +27,13 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController messageController = TextEditingController();
-  List<ChatMessage> messages = [
-    /* ChatMessage(
-      id: 1,
-      content: "Hello, and welcome!",
-      createdAt: "2025-08-02 13:22",
-      senderId: 2,
-      receiverId: 1,
-      mine: false,
-    ),
-    ChatMessage(
-      id: 2,
-      content: "First, how can I assist you today?",
-      createdAt: "2025-08-02 13:22",
-      senderId: 2,
-      receiverId: 1,
-      mine: false,
-    ),
-    ChatMessage(
-      id: 3,
-      content: "Thank you for your kindness!",
-      createdAt: "2025-08-02 13:27",
-      senderId: 1,
-      receiverId: 2,
-      mine: true,
-    ),
-    ChatMessage(
-      id: 4,
-      content:
-          "Thank you for your kindness! I see that you have already accepted my booking request.",
-      createdAt: "2025-08-02 13:30",
-      senderId: 1,
-      receiverId: 2,
-      mine: true,
-    ),
-    ChatMessage(
-      id: 5,
-      content: "I will proceed to payment now!",
-      createdAt: "2025-08-02 13:31",
-      senderId: 1,
-      receiverId: 2,
-      mine: true,
-    ),*/
-  ];
+  List<ChatMessage> messages = [];
 
   bool isLoading = true;
   String clienturl = "";
   String clientid = "";
   String sellerurl = "";
-  String baseUrl = "https://api.canbridgeapp.com/api";
+  String baseUrl = "https://apis.nuancestraiteur.com/api";
   final ScrollController _scrollController = ScrollController();
 
   // Show loading dialog
@@ -119,7 +77,7 @@ class _ChatScreenState extends State<ChatScreen> {
       var response = await http.get(completeUrl, headers: requestHeader);
       final Map<String, dynamic> mapResponse = json.decode(response.body);
       print("body");
-      print(response.body);
+      printJson(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
         return mapResponse;
       } else {
@@ -131,6 +89,12 @@ class _ChatScreenState extends State<ChatScreen> {
       // toastWidget(message: "Failed to load data", isError: true);
       return null;
     }
+  }
+
+  printJson(String body) {
+    final decoded = jsonDecode(body);
+    const JsonEncoder encoder = JsonEncoder.withIndent('  ');
+    print(encoder.convert(decoded));
   }
 
   // Fetch chat messages from API
@@ -371,7 +335,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           );
                         }
 
-                        if (messages.isEmpty || index >= messages.length) {
+                        if (messages.isEmpty || index > messages.length) {
                           return const SizedBox.shrink(); // ou un widget vide
                         }
 
@@ -539,7 +503,7 @@ class ChatMessage {
 
     final senderId = parseInt(json['sender']['id']);
     final receiverId = parseInt(json['receiver']['id']);
-
+    print("+++++++" + json['content'] ?? '');
     return ChatMessage(
       mine: currentUserId == senderId.toString(),
       id: parseInt(json['id']),

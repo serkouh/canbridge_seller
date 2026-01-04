@@ -1,46 +1,51 @@
+import 'package:flutter/material.dart';
+import 'package:motion_toast/motion_toast.dart';
+import 'package:motion_toast/resources/arrays.dart';
 import 'package:canbridge_seller/main.dart';
-import 'package:toasty_box/toast_enums.dart';
-import 'package:toasty_box/toasty_box.dart';
-import 'package:flutter/material.dart';
-
-import 'package:another_flushbar/flushbar.dart';
-import 'package:flutter/material.dart';
 
 void toastWidget({required bool isError, required String message}) {
-  BuildContext? context = navigatorKey.currentState?.overlay?.context;
+  final context = navigatorKey.currentState?.overlay?.context;
 
-  if (context != null) {
-    Flushbar(
-      messageText: Text(
-        message,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      margin: const EdgeInsets.all(8),
-      borderRadius: BorderRadius.circular(12),
-      backgroundColor: isError ? Colors.redAccent : Colors.teal.shade600,
-      duration: const Duration(seconds: 3),
-      icon: Icon(
-        isError ? Icons.error_outline : Icons.check_circle_outline,
-        color: Colors.white,
-        size: 28,
-      ),
-      flushbarPosition: FlushbarPosition.TOP, // ✅ Always show on top
-      animationDuration: const Duration(milliseconds: 500),
-      forwardAnimationCurve: Curves.easeOutBack,
-      reverseAnimationCurve: Curves.easeIn,
-      boxShadows: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.2),
-          offset: const Offset(0, 3),
-          blurRadius: 6,
-        ),
-      ],
-    ).show(context);
-  } else {
+  if (context == null) {
     debugPrint("toastWidget: No available context!");
+    return;
   }
+
+  final textStyle = const TextStyle(
+    color: Colors.white,
+    fontWeight: FontWeight.w600,
+    fontSize: 15,
+  );
+
+  // Success Toast
+  if (!isError) {
+    MotionToast.success(
+      title: Text("Success", style: textStyle),
+      description: Text(message, style: textStyle),
+      animationType: AnimationType.slideInFromBottom,
+      toastDuration: const Duration(seconds: 3),
+      toastAlignment: Alignment.bottomCenter,
+      borderRadius: 14,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      dismissable: true,
+      enableAnimation: true,
+      displayBorder: true,
+    ).show(context);
+    return;
+  }
+
+  // Error Toast
+  MotionToast.error(
+    displayBorder: true,
+    title: Text("Error", style: textStyle),
+    description: Text(message, style: textStyle),
+    // secondaryColor: Colors.white, // icon color
+    animationType: AnimationType.slideInFromBottom,
+    toastDuration: const Duration(seconds: 3),
+    toastAlignment: Alignment.bottomCenter,
+    borderRadius: 14,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    dismissable: true,
+    enableAnimation: true,
+  ).show(context);
 }

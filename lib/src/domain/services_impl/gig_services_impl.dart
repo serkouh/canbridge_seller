@@ -23,10 +23,12 @@ class GigServicesImpl extends GigServices {
         await apiRepository.get(url: "/provider/packages", haveToken: true);
 
     if (response != null) {
+      print("-------------------------------");
+      print(response);
       constants.gigs = (response['data'] as List)
           .map((data) => GigModel.fromJson(data))
           .toList();
-      log("${constants.gigs.length}", name: "gig length");
+      print("${constants.gigs.length}");
     }
     // } catch (error) {
     //   log("$error", name: "error");
@@ -41,14 +43,14 @@ class GigServicesImpl extends GigServices {
           url: "/provider/service", haveToken: true, body: body);
 
       if (response != null) {
-        toastWidget(message: _messages.gigCreatedMessage, isError: false);
+        // toastWidget(message: _messages.gigCreatedMessage, isError: false);
         getGigs();
 
         return response;
       }
       return null;
     } catch (error) {
-      toastWidget(message: error.toString(), isError: true);
+      //  toastWidget(message: error.toString(), isError: true);
       return null;
     }
   }
@@ -69,7 +71,7 @@ class GigServicesImpl extends GigServices {
       }
     } catch (error) {
       log("$error", name: "error");
-      toastWidget(message: error.toString(), isError: true);
+      // toastWidget(message: error.toString(), isError: true);
     }
   }
 
@@ -82,13 +84,13 @@ class GigServicesImpl extends GigServices {
       if (response != null) {
         print(response);
         getGigs();
-        toastWidget(message: _messages.gigUpdatedMessage, isError: false);
+        //  toastWidget(message: _messages.gigUpdatedMessage, isError: false);
         return response;
       }
       return null;
     } catch (error) {
       print(error);
-      toastWidget(message: error.toString(), isError: true);
+      //   toastWidget(message: error.toString(), isError: true);
       return null;
     }
   }

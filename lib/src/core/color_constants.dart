@@ -34,6 +34,8 @@ String getIconForService(String service) {
       return "assets/images/abdP9.png"; // <-- Add your actual accommodation image here
     case "others":
       return "assets/images/others.png";
+    case "other services":
+      return "assets/images/others.png";
     default:
       return "assets/images/flag.png"; // fallback
   }

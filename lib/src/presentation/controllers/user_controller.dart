@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:canbridge_seller/src/data/models/user_model.dart';
+import 'package:flutter/material.dart';
 
 import '../../domain/services/user_services.dart';
 
@@ -10,28 +11,34 @@ class UserController {
   UserModel? get user => _user;
   UserController({required this.userServices});
 
-  Future<bool> handleLogin(
-      {required String email, required String password}) async {
-    return await userServices.login(email: email, password: password);
+  Future<bool> handleLogin({
+    required String email,
+    required String password,
+    required BuildContext context,
+  }) async {
+    return await userServices.login(
+        email: email, password: password, context: context);
   }
 
-  Future handleRegister(
-      {required String firstname,
-      required String lastname,
-      required String email,
-      required String password,
-      required String passwordConfirmation,
-      required String phoneNumber,
-      required File cvFilePath,
-      required String cvFileExpiryDate,
-      required File certificateFilePath,
-      required String certificateFileExpiryDate,
-      required File idFilePath,
-      required String idFileExpiryDate,
-      required String latitude,
-      required String longitude,
-      required String address,
-      required List<String> languages}) async {
+  Future handleRegister({
+    required String firstname,
+    required String lastname,
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+    required String phoneNumber,
+    required File cvFilePath,
+    required String cvFileExpiryDate,
+    required File certificateFilePath,
+    required String certificateFileExpiryDate,
+    required File idFilePath,
+    required String idFileExpiryDate,
+    required String latitude,
+    required String longitude,
+    required String address,
+    required List<String> languages,
+    required BuildContext context,
+  }) async {
     await userServices.register(
         firstname: firstname,
         lastname: lastname,
@@ -48,7 +55,8 @@ class UserController {
         idFilePath: idFilePath,
         languages: languages,
         latitude: latitude,
-        longitude: longitude);
+        longitude: longitude,
+        context: context);
   }
 
   Future handleLogout() async {

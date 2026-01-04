@@ -420,7 +420,7 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                   return _buildServiceWidget(service);
                 }).toList(),
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 16, bottom: 16),
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -428,18 +428,47 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: "Total package price starting from: ",
+                          text: "Total package price is: ",
                           style: TextStyle(fontWeight: FontWeight.normal),
                         ),
                         TextSpan(
-                          text: "900 C\$",
+                          text: "${data.order.getTotalServicesPrice()} C\$",
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                   ),
                 ),
-              )
+              ),
+              Padding(
+                  padding: EdgeInsets.only(left: 16, bottom: 16, right: 16),
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              OrderDetailsPage(id: data.order.id.toString()),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(36),
+                      backgroundColor: ColorConstants().primaryColor,
+                      elevation: 3, // Slight shadow for depth
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                            12), // Less rounded than Contact button
+                      ),
+                    ),
+                    child: const Text(
+                      "Track your order now",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                  )),
             ],
           ),
         ],
@@ -486,19 +515,6 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                         style: const TextStyle(
                             fontSize: 15, fontWeight: FontWeight.bold),
                       ),
-                      Row(
-                        children: const [
-                          Icon(Icons.star, color: Colors.orange, size: 18),
-                          SizedBox(width: 4),
-                          Text("4.7",
-                              style: TextStyle(
-                                  fontSize: 13, fontWeight: FontWeight.w500)),
-                          SizedBox(width: 4),
-                          Text("(5)",
-                              style:
-                                  TextStyle(fontSize: 13, color: Colors.grey)),
-                        ],
-                      ),
                     ],
                   ),
                 ),
@@ -510,7 +526,7 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    service.status,
+                    formatStatus(service.status),
                     style: TextStyle(color: ColorConstants().primaryColor),
                   ),
                 ),
@@ -521,10 +537,7 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
             // Service-specific content
             _buildServiceDetails(service),
 
-            const SizedBox(height: 12),
-            Divider(color: Colors.grey.shade300, thickness: 1),
-
-            // Shared widget
+            /*   // Shared widget
             AddOnsConfirmationWidget(
               addOns: service.description,
               onViewMore: () => print('View more for ${service.title}'),
@@ -537,7 +550,7 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                   ),
                 );
               },
-            ),
+            ),*/
           ],
         ),
       ),
@@ -552,11 +565,23 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
           children: [
             _infoRow(
                 Icons.location_on, "From: ${service.pickupAddress ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
             _infoRow(
                 Icons.location_on, "To: ${service.dropoffAddress ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
             _infoRow(Icons.calendar_today,
                 "Date: ${_formatDate(service.startDate)}"),
-            _infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
+            SizedBox(
+              height: 10,
+            ),
+            //_infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
+            /* SizedBox(
+              height: 10,
+            ),*/
             _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
           ],
         );
@@ -587,34 +612,87 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
     return "${date.day}-${date.month}-${date.year}";
   }
 
-  Widget _infoRow(IconData icon, String label, {String? trailing}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: Colors.grey),
-        const SizedBox(width: 4),
-        Expanded(
-          // <-- Add this to make the text wrap
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: label,
-                  style: const TextStyle(color: Colors.black87),
+  Widget _infoRow(
+    IconData icon,
+    String label, {
+    String? trailing,
+  }) {
+    final bool isPrice = icon == Icons.attach_money;
+
+    if (isPrice) {
+      // 💰 SUBTLE PRICE ROW
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.green.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.attach_money,
+              size: 16,
+              color: Colors.green.shade700,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
                 ),
-                if (trailing != null)
+              ),
+            ),
+            if (trailing != null)
+              Text(
+                trailing,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // ℹ️ NORMAL INFO ROW (unchanged, slightly cleaner spacing)
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: Colors.grey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
                   TextSpan(
-                    text: trailing,
+                    text: label,
                     style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: Colors.black87,
+                      fontSize: 14,
                     ),
                   ),
-              ],
+                  if (trailing != null)
+                    TextSpan(
+                      text: trailing,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -649,7 +727,7 @@ class ArrivalDetailsWidget extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Date and time of arrival', style: labelStyle),
+                const Text('Date of arrival', style: labelStyle),
                 const SizedBox(height: 4),
                 Text(dateTime, style: valueStyle),
               ],
@@ -716,7 +794,7 @@ class AddOnsConfirmationWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Add-ons label with icon
-          const Row(
+          /* const Row(
             children: [
               /*Icon(Icons.add, color: Colors.grey),
               SizedBox(width: 6),*/
@@ -733,12 +811,12 @@ class AddOnsConfirmationWidget extends StatelessWidget {
           Text(addOns),
 
           const SizedBox(height: 16),
-
+*/
           // View More + Confirm in a row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
+              /*  GestureDetector(
                 onTap: onViewMore,
                 child: Text(
                   'View more',
@@ -748,11 +826,11 @@ class AddOnsConfirmationWidget extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
+              ),*/
               ElevatedButton.icon(
                 onPressed: onConfirm,
                 icon: const Icon(Icons.check_circle_outline, size: 20),
-                label: const Text('Confirm'),
+                label: const Text('Progress details'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ColorConstants().primaryColor,
                   foregroundColor: Colors.white,

@@ -3,7 +3,9 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:canbridge_seller/src/core/initilize.dart';
+import 'package:canbridge_seller/src/core/nattomain.dart';
 import 'package:canbridge_seller/src/presentation/controllers/user_controller.dart';
+import 'package:canbridge_seller/src/presentation/screens/home/home.dart';
 import 'package:canbridge_seller/src/presentation/screens/routes/bottomnavbar.dart';
 import 'package:canbridge_seller/src/presentation/widgets/errors.dart';
 import 'package:canbridge_seller/src/presentation/widgets/svg_icon.dart';
@@ -39,7 +41,7 @@ class SignUpFlowScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpFlowScreen> {
-  String baseUrl = "https://api.canbridgeapp.com/api";
+  String baseUrl = "https://apis.nuancestraiteur.com/api";
   Future<SharedPreferences> _getPrefs() async =>
       await SharedPreferences.getInstance();
   final _formKey = GlobalKey<FormState>();
@@ -141,7 +143,7 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
                       child: Center(
                         child: Text(
                           activeStep == 0
-                              ? "Signup"
+                              ? "Create Account"
                               : activeStep == 2
                                   ? "Other details"
                                   : activeStep == 1
@@ -196,6 +198,7 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
                 if (activeStep == 1)
                   EnterCodeScreen(onConfirm: (number) {
                     setState(() => activeStep = activeStep + 1);
+                    MainNavigationHelper.navigateToMain(context);
                     print(activeStep);
                   }),
                 if (activeStep == 3)
@@ -261,6 +264,7 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
                               ref.watch(screenNotifierProvider.notifier);
                           screenNotifier.updateLoading(isLoading: true);
                           await _userController.handleRegister(
+                              context: context,
                               firstname: nameController.text,
                               lastname: lastnameController.text,
                               email: emailController.text,
@@ -518,8 +522,8 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
     final password = passwordController.text.trim();
 
     if (password != confirmPasswordController.text.trim()) {
-      GeneralController().ErrorNotif(
-          "Erreur", "Les mots de passe ne correspondent pas.", context);
+      GeneralController()
+          .ErrorNotif("Error", "Passwords do not match.", context);
       return false;
     }
 
@@ -582,13 +586,13 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
         print(response['message']);
 
         toastWidget(
-            message: response['message'] ?? 'Erreur inconnue', isError: true);
+            message: response['message'] ?? 'Unknown error', isError: true);
 
         return false;
       }
     } catch (e) {
       Navigator.pop(context);
-      GeneralController().ErrorNotif("Erreur", "Erreur de connexion", context);
+      GeneralController().ErrorNotif("Error", "Connection error", context);
       print("Exception during registration: $e");
       return false;
     }
