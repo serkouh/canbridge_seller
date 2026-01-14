@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:canbridge_seller/main.dart';
 import 'package:canbridge_seller/src/core/color_constants.dart';
+import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/bookcardnew.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/details.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/neworder.dart';
@@ -37,7 +38,7 @@ class OrderTrackingPage extends StatefulWidget {
 
 class _OrderTrackingPageState extends State<OrderTrackingPage> {
   bool _isExpanded = true;
-  OrderDetails? order;
+  OrderDetails2? order;
   bool _isLoading = true;
   OrderStatus? _orderStatus;
 
@@ -139,7 +140,7 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
               Row(
                 children: [
                   Image.asset(
-                    'assets/images/fD4ZHR.png',
+                    getIconForService(service.categoryName ?? ''),
                     width: 28,
                     height: 28,
                     color: ColorConstants().primaryColor,
@@ -158,29 +159,8 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
                           ),
                         ),
 
-                        Row(
-                          children: [
-                            const Icon(Icons.star,
-                                color: Colors.orange, size: 18),
-                            const SizedBox(width: 4),
-
-                            /// Example: showing price instead of rating
-                            Text(
-                              service.price,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              "-",
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
+                        RatingStars(
+                          rating: 5,
                         ),
                       ],
                     ),
@@ -220,15 +200,15 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
                 ],
               ),
               const SizedBox(height: 16),
-              if (_isExpanded)
-                Wrap(
+              if (_isExpanded) _buildServiceDetails(service),
+              /*   Wrap(
                   spacing: 16,
                   runSpacing: 8,
                   children: [
-                    if (service.pickupAddress != null)
-                      _infoRow(Icons.directions_car, service.pickupAddress!),
-                    if (service.dropoffAddress != null)
-                      _infoRow(Icons.place, service.dropoffAddress!),
+                    if (service.pickup?.address != null)
+                      _infoRow(Icons.directions_car, service.pickup!.address!),
+                    if (service.dropoff!.address != null)
+                      _infoRow(Icons.place, service.dropoff!.address!),
                     _infoRow(Icons.confirmation_number, "№ ${service.id}"),
                     _infoRow(Icons.attach_money, "Price: ${service.price}"),
                   ],
@@ -245,12 +225,12 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
               if (_isExpanded)
                 ArrivalDetailsWidget(
                   dateTime: service.startDate != null
-                      ? "${service.startDate!.day}-${service.startDate!.month}-${service.startDate!.year}" // at ${service.startTime ?? ''}"
+                      ? "${service.startDate!.date!.day}-${service.startDate!.date!.month}-${service.startDate!.date!.year}" // at ${service.startTime ?? ''}"
                       : "No date",
                   airportName: service.categoryName,
-                  destination: service.dropoffAddress ?? "N/A",
+                  destination: service.dropoff!.address ?? "N/A",
                 ),
-              /*   if (_isExpanded)
+               if (_isExpanded)
             AddOnsConfirmationWidget(
                   addOns: 'Water bottles - Snacks',
                   onViewMore: () => print('View more tapped'),
@@ -271,6 +251,136 @@ class _OrderTrackingPageState extends State<OrderTrackingPage> {
         ),
       ),
     );
+  }
+
+  Widget _buildServiceDetails(ServiceModel service) {
+    final category = service.categoryName.toLowerCase();
+
+    /// 🚗 TRANSPORT SERVICES (Airport / Ride)
+    if (category.contains("airport") || category.contains("ride")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Date",
+              _formatDate(service.startDate!.date),
+            ),
+          _rowIfValid(Icons.access_time, "Time", service.startTime),
+          _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+          _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+          _rowIfValid(
+              Icons.people, "Passengers", service.passengersCount?.toString()),
+          _rowIfValid(Icons.speed, "Price / km",
+              service.pricePerKm != null ? "${service.pricePerKm} C\$" : null),
+          _rowIfValid(Icons.attach_money, "Base Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 📄 PAPER / VISA / DOCUMENT SERVICES
+    if (category.contains("visa") ||
+        category.contains("paper") ||
+        category.contains("document")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Start Date",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "End Date",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(Icons.location_on, "Location", service.pickup?.address),
+          _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+          if (service.serviceOptions != null)
+            ...service.serviceOptions!.entries.map((entry) {
+              return _rowIfValid(
+                Icons.check_circle,
+                entry.key.replaceAll('_', ' '),
+                "${entry.value['price']} C\$",
+              );
+            }),
+        ],
+      );
+    }
+
+    /// 🏨 ACCOMMODATION SERVICES
+    if (category.contains("accommodation")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _rowIfValid(Icons.people, "Guests", service.guestsCount?.toString()),
+          _rowIfValid(
+              Icons.nightlight,
+              "Price / Night",
+              service.servicePricePerNight != null
+                  ? "${service.servicePricePerNight} C\$"
+                  : null),
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "From",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "To",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(
+              Icons.attach_money, "Total Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 🧩 FALLBACK — SHOW EVERYTHING AVAILABLE
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (service.startDate?.date != null)
+          _rowIfValid(
+            Icons.calendar_today,
+            "Date",
+            _formatDate(service.startDate!.date),
+          ),
+        if (service.endDate?.date != null)
+          _rowIfValid(
+            Icons.event,
+            "End Date",
+            _formatDate(service.endDate!.date),
+          ),
+        _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+        _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+        _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+      ],
+    );
+  }
+
+  Widget _rowIfValid(IconData icon, String label, String? value) {
+    if (value == null ||
+        value.trim().isEmpty ||
+        value.toLowerCase() == 'null') {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _infoRow(icon, "$label: $value"),
+    );
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'N/A';
+    return "${date.day}-${date.month}-${date.year}";
   }
 
   Widget _infoRow(

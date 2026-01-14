@@ -81,7 +81,7 @@ class _CreateSubServiceWidgetState extends State<CreateSubServiceWidget> {
   final othersDescriptionController = TextEditingController();
   final othersPriceController = TextEditingController();
 
-  final rideHourlyRateController = TextEditingController();
+  final rideHourlyRateController = TextEditingController(text: "50");
 /*
   final rentalDescriptionController = TextEditingController();
   final rentalPriceController = TextEditingController();*/
@@ -791,9 +791,8 @@ class _CreateSubServiceWidgetState extends State<CreateSubServiceWidget> {
               ],
             ),
           ),
-
           SizedBox(height: 16),
-
+/*
           /// Ride Service Toggle
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -868,7 +867,7 @@ class _CreateSubServiceWidgetState extends State<CreateSubServiceWidget> {
                 style: TextStyle(fontSize: 14),
               ),
             ),
-          ],
+          ],*/
 
           SizedBox(height: 16),
         ],

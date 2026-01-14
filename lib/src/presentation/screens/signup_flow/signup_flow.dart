@@ -258,41 +258,36 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
                       buttonWidth: MediaQuery.of(context).size.width,
                       function: () async {
                         FocusScope.of(context).unfocus();
-                        if (controller.text.isNotEmpty &&
-                            languages.first != "") {
-                          final screenNotifier =
-                              ref.watch(screenNotifierProvider.notifier);
-                          screenNotifier.updateLoading(isLoading: true);
-                          await _userController.handleRegister(
-                              context: context,
-                              firstname: nameController.text,
-                              lastname: lastnameController.text,
-                              email: emailController.text,
-                              password: passwordController.text,
-                              passwordConfirmation:
-                                  confirmPasswordController.text,
-                              phoneNumber: phoneController.text,
-                              cvFilePath: cvFile!,
-                              cvFileExpiryDate:
-                                  cvExpiryDate.toString().substring(0, 10),
-                              certificateFilePath: certificateFile!,
-                              certificateFileExpiryDate: certificateExpiryDate
-                                  .toString()
-                                  .substring(0, 10),
-                              idFilePath: idFile!,
-                              idFileExpiryDate:
-                                  idExpiryDate.toString().substring(0, 10),
-                              latitude: lat,
-                              longitude: long,
-                              address: adress,
-                              languages: languages);
-                          await UserService().updateUserData();
 
-                          screenNotifier.updateLoading(isLoading: false);
-                        } else {
-                          toastWidget(
-                              message: "Please fill all fields", isError: true);
-                        }
+                        final screenNotifier =
+                            ref.watch(screenNotifierProvider.notifier);
+                        screenNotifier.updateLoading(isLoading: true);
+                        await _userController.handleRegister(
+                            context: context,
+                            firstname: nameController.text,
+                            lastname: lastnameController.text,
+                            email: emailController.text,
+                            password: passwordController.text,
+                            passwordConfirmation:
+                                confirmPasswordController.text,
+                            phoneNumber: phoneController.text,
+                            cvFilePath: cvFile!,
+                            cvFileExpiryDate:
+                                cvExpiryDate.toString().substring(0, 10),
+                            certificateFilePath: certificateFile!,
+                            certificateFileExpiryDate: certificateExpiryDate
+                                .toString()
+                                .substring(0, 10),
+                            idFilePath: idFile!,
+                            idFileExpiryDate:
+                                idExpiryDate.toString().substring(0, 10),
+                            latitude: lat,
+                            longitude: long,
+                            address: adress,
+                            languages: languages);
+                        await UserService().updateUserData();
+
+                        screenNotifier.updateLoading(isLoading: false);
                       },
                       text: 'Finish',
                       fontSize: constants.responsiveFontSize20,
@@ -543,6 +538,7 @@ class _SignUpScreenState extends State<SignUpFlowScreen> {
           "email": email,
           "password": password,
           "password_confirmation": confirmPasswordController.text.trim(),
+          "phone_number": phoneController.text
         },
       );
 

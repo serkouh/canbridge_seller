@@ -1,3 +1,4 @@
+import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:canbridge_seller/src/data/repository_impl/api_repository_impl.dart';
 import 'package:canbridge_seller/src/domain/services_impl/order_services_impl.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/neworder.dart';
@@ -123,23 +124,8 @@ class _OrderWidgetState extends State<OrderWidget> {
                     ],
                   ),
                   Spacer(),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.star, // Use a star icon for the rating
-                        color: Colors.yellow,
-                        size: 25, // Adjust size as needed
-                      ),
-                      Text(
-                        /*servicesData.provider?.rating
-                                      ?.toStringAsFixed(1) ??*/
-                        "0.0", // Assuming you have a rating field
-                        style: TextStyle(
-                          fontSize: constants.responsiveFontSize14,
-                          color: ColorConstants().secondaryColor,
-                        ),
-                      ),
-                    ],
+                  RatingStars(
+                    rating: 5,
                   ),
                 ],
               ),

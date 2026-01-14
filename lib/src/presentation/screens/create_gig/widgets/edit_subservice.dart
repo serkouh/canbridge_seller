@@ -71,7 +71,7 @@ class _EditSubServiceWidgetState extends State<EditSubServiceWidget> {
   final othersDescriptionController = TextEditingController();
   final othersPriceController = TextEditingController();
 
-  final rideHourlyRateController = TextEditingController();
+  final rideHourlyRateController = TextEditingController(text: "50");
 /*
   final rentalDescriptionController = TextEditingController();
   final rentalPriceController = TextEditingController();*/
@@ -719,9 +719,8 @@ Category ID: $catid
               ],
             ),
           ),
-
           SizedBox(height: 16),
-
+/*
           /// Ride Service Toggle
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -797,7 +796,7 @@ Category ID: $catid
               ),
             ),
           ],
-
+*/
           SizedBox(height: 16),
         ],
       ),

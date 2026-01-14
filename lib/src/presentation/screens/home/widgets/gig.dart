@@ -1,4 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:canbridge_seller/src/presentation/screens/create_gig/create_gig.dart';
 import 'package:flutter/material.dart';
 
@@ -59,25 +60,8 @@ class _GigWidgetState extends State<GigWidget> {
                       ),
                     ),
                     // Rating row
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16, top: 4),
-                      child: Row(
-                        children: [
-                          const Text(
-                            "5.0",
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              fontSize: 10,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          ...List.generate(
-                            5,
-                            (index) => const Icon(Icons.star,
-                                color: Colors.amber, size: 16),
-                          ),
-                        ],
-                      ),
+                    RatingStars(
+                      rating: 5,
                     ),
                   ],
                 ),

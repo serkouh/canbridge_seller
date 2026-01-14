@@ -171,7 +171,7 @@ class _CalendarPageState extends State<CalendarPage> {
           .expand((order) => order.services)
           .where((s) =>
               s.startDate != null &&
-              DateUtils.isSameDay(s.startDate, selectedDate))
+              DateUtils.isSameDay(s.startDate!.date, selectedDate))
           .toList();
     });
 
@@ -227,7 +227,7 @@ class _CalendarPageState extends State<CalendarPage> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  s.pickupAddress ?? 'No address',
+                  s.pickup?.address ?? 'No address',
                   style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF1C2A45),
@@ -252,7 +252,7 @@ class _CalendarPageState extends State<CalendarPage> {
           const SizedBox(height: 8),
           if (s.startDate != null)
             Text(
-              "Date: ${DateFormat('dd/MM/yyyy').format(s.startDate!)}",
+              "Date: ${DateFormat('dd/MM/yyyy').format(s.startDate!.date!)}",
               style: const TextStyle(fontSize: 13, color: Colors.black54),
             ),
         ],

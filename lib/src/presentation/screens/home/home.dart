@@ -1,8 +1,12 @@
 import 'package:canbridge_seller/src/core/questions.dart';
+import 'package:canbridge_seller/src/data/models/user_model.dart';
 import 'package:canbridge_seller/src/data/repository/api_repository.dart';
 import 'package:canbridge_seller/src/data/repository_impl/api_repository_impl.dart';
 import 'package:canbridge_seller/src/domain/services_impl/gig_services_impl.dart';
+import 'package:canbridge_seller/src/presentation/controllers/user_controller.dart';
 import 'package:canbridge_seller/src/presentation/screens/create_gig/widgets/create_sub_service.dart';
+import 'package:canbridge_seller/src/presentation/screens/profile/profile.dart';
+import 'package:get_it/get_it.dart';
 
 import '/main.dart';
 import '/src/presentation/screens/home/widgets/gig.dart';
@@ -81,6 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (country.trim().isEmpty || languages.trim().isEmpty) {
       // delay to allow build to complete
       WidgetsBinding.instance.addPostFrameCallback((_) => _showWelcomeDialog());
+    } else {
+      fetchProfileData();
     }
   }
 
@@ -259,7 +265,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
                                 TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    fetchProfileData();
+                                  },
                                   child: const Text("Cancel"),
                                 ),
                                 const SizedBox(width: 12),
@@ -345,7 +354,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       print('Unexpected error: $e');
                                     }
 
-                                    Navigator.of(context).pop(); // close dialog
+                                    Navigator.of(context).pop();
+                                    fetchProfileData();
                                   },
                                   style: TextButton.styleFrom(
                                     backgroundColor:
@@ -368,6 +378,109 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  void _showMissingDocumentsDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: const [
+              Icon(
+                Icons.info_outline,
+                color: Colors.blueAccent,
+                size: 28,
+              ),
+              SizedBox(width: 10),
+              Text("Profile incomplete"),
+            ],
+          ),
+          content: const Text(
+            "We couldn’t find any documents on your profile.\n\n"
+            "To continue and create a package, please complete your profile first.",
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.4,
+            ),
+          ),
+          actionsPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // close the dialog first
+
+                // Push ProfileScreen and call _init() only after it returns
+                Navigator.of(context)
+                    .push(
+                  MaterialPageRoute(
+                    builder: (_) => const ProfileScreen(),
+                  ),
+                )
+                    .then((_) {
+                  _init(); // ✅ runs after ProfileScreen is popped
+                });
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+              ),
+              child: const Text("Go to profile"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  bool _hasNoDocuments() {
+    final docs = _user?.documents;
+    return docs == null ||
+        (docs.id == null && docs.cv == null && docs.certificate == null);
+  }
+
+  final UserController _userController = GetIt.I<UserController>();
+  UserModel? _user;
+
+  Future<void> fetchProfileData() async {
+    final TextEditingController nameController = TextEditingController();
+
+    try {
+      setState(() => isLoading = true);
+      await _userController.setUserProfile();
+
+      setState(() {
+        _user = _userController.user;
+
+        if (_user != null) {
+          nameController.text = _user!.firstName ?? "";
+        }
+
+        isLoading = false;
+      });
+
+      // ✅ Redirect automatically if no documents
+      if (_hasNoDocuments()) {
+        _showMissingDocumentsDialog();
+      }
+    } catch (e) {
+      print("fetchProfileData error: $e");
+      setState(() => isLoading = false);
+    }
   }
 
   void _showSelectableBottomSheet(

@@ -69,29 +69,16 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          data.order.customerName,
+                          data.order.customer.fullName,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Row(
-                          children: [
-                            Text(
-                              "5.0 ",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black,
-                              ),
-                            ),
-                            Icon(Icons.star, color: Colors.amber, size: 16),
-                            Icon(Icons.star, color: Colors.amber, size: 16),
-                            Icon(Icons.star, color: Colors.amber, size: 16),
-                            Icon(Icons.star, color: Colors.amber, size: 16),
-                            Icon(Icons.star, color: Colors.amber, size: 16),
-                          ],
-                        )
+                        RatingStars(
+                          rating: 5,
+                        ),
                       ],
                     ),
                   )
@@ -101,323 +88,10 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /*  Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                          color: ColorConstants().borderColor, width: 1),
-                    ),
-                    borderRadius: BorderRadius.circular(0),
-                  ),
-                  child: Container(
-                      padding: const EdgeInsets.only(left: 16, right: 16),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Image.asset(
-                                  'assets/images/fD4ZHR.png',
-                                  width: 28,
-                                  height: 28,
-                                  color: ColorConstants().primaryColor,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        data.order.title,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.star,
-                                              color: Colors.orange, size: 18),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            "4.7",
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '(5)', // Replace with dynamic count if needed
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.grey,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _isExpanded = !_isExpanded;
-                                    });
-                                  },
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: ColorConstants()
-                                                  .primaryColor),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          data.order.status,
-                                          style: TextStyle(
-                                              color: ColorConstants()
-                                                  .primaryColor),
-                                        ),
-                                      ),
-                                      Icon(
-                                        _isExpanded
-                                            ? Icons.keyboard_arrow_up
-                                            : Icons.keyboard_arrow_down,
-                                        color: ColorConstants().primaryColor,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 16),
-
-                            // Expanded section
-                            if (_isExpanded)
-                              Wrap(
-                                spacing: 16,
-                                runSpacing: 8,
-                                children: [
-                                  _infoRow(
-                                      Icons.directions_car, "Black Opel Corsa"),
-                                  _infoRow(
-                                      Icons.confirmation_number, "№ 036-AVK"),
-                                  _infoRow(Icons.people, "2 Passengers"),
-                                  _infoRow(Icons.attach_money,
-                                      "Price starting from: 200 C\$"),
-                                ], // Use the passed widgets here
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: Divider(
-                                  color: Colors.grey.shade300,
-                                  thickness: 1,
-                                ),
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              const ArrivalDetailsWidget(
-                                dateTime: '14-04-2025 at 08:00 am',
-                                airportName: 'Toronto International Airport',
-                                destination: 'North York',
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: Divider(
-                                  color: Colors.grey.shade300,
-                                  thickness: 1,
-                                ),
-                              ),
-                            if (_isExpanded)
-                              AddOnsConfirmationWidget(
-                                addOns: 'Water bottles - Snacks',
-                                onViewMore: () => print('View more tapped'),
-                                onConfirm: () => {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (context) => OrderDetailsPage(
-                                              id: data.order.id.toString(),
-                                            )),
-                                  )
-                                },
-                              )
-                          ]))),
-              Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                          color: ColorConstants().borderColor, width: 1),
-                    ),
-                    borderRadius: BorderRadius.circular(0),
-                  ),
-                  child: Container(
-                      padding: const EdgeInsets.only(left: 16, right: 16),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Image.asset(
-                                  getIconForService("ride service"),
-                                  width: 28,
-                                  height: 28,
-                                  color: ColorConstants().primaryColor,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        data.serviceTitle,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.star,
-                                              color: Colors.orange, size: 18),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            data.rating.toStringAsFixed(1),
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '(5)', // Replace with dynamic count if needed
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.grey,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      _isExpanded = !_isExpanded;
-                                    });
-                                  },
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 12, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                              color: ColorConstants()
-                                                  .primaryColor),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Text(
-                                          data.status,
-                                          style: TextStyle(
-                                              color: ColorConstants()
-                                                  .primaryColor),
-                                        ),
-                                      ),
-                                      Icon(
-                                        _isExpanded
-                                            ? Icons.keyboard_arrow_up
-                                            : Icons.keyboard_arrow_down,
-                                        color: ColorConstants().primaryColor,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const SizedBox(height: 6),
-
-                            // Expanded section
-                            if (_isExpanded)
-                              Wrap(
-                                spacing: 16,
-                                runSpacing: 8,
-                                children: [
-                                  _infoRow(
-                                      Icons.directions_car, "Black Opel Corsa"),
-                                  _infoRow(
-                                      Icons.confirmation_number, "№ 036-AVK"),
-                                  _infoRow(Icons.people, "2 Passengers"),
-                                  _infoRow(Icons.attach_money,
-                                      "Price starting from: 200 C\$"),
-                                ], // Use the passed widgets here
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: Divider(
-                                  color: Colors.grey.shade300,
-                                  thickness: 1,
-                                ),
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              const ArrivalDetailsWidget(
-                                dateTime: '14-04-2025 at 08:00 am',
-                                airportName: 'Toronto International Airport',
-                                destination: 'North York',
-                              ),
-                            if (_isExpanded) const SizedBox(height: 12),
-                            if (_isExpanded)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                child: Divider(
-                                  color: Colors.grey.shade300,
-                                  thickness: 1,
-                                ),
-                              ),
-                            if (_isExpanded)
-                              AddOnsConfirmationWidget(
-                                addOns: 'Water bottles - Snacks',
-                                onViewMore: () => print('View more tapped'),
-                                onConfirm: () => {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (context) =>
-                                            const OrderTrackingPage()),
-                                  )
-                                },
-                              )
-                          ]))),*/
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: data.order.services.map((service) {
-                  return _buildServiceWidget(service);
+                  return ServiceItemWidget(service: service);
                 }).toList(),
               ),
               Padding(
@@ -558,53 +232,129 @@ class _BookingCardWidgetState extends State<BookingCardWidget> {
   }
 
   Widget _buildServiceDetails(ServiceModel service) {
-    switch (service.categoryName.toLowerCase()) {
-      case "airport pickup":
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(
-                Icons.location_on, "From: ${service.pickupAddress ?? 'N/A'}"),
-            SizedBox(
-              height: 10,
-            ),
-            _infoRow(
-                Icons.location_on, "To: ${service.dropoffAddress ?? 'N/A'}"),
-            SizedBox(
-              height: 10,
-            ),
-            _infoRow(Icons.calendar_today,
-                "Date: ${_formatDate(service.startDate)}"),
-            SizedBox(
-              height: 10,
-            ),
-            //_infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
-            /* SizedBox(
-              height: 10,
-            ),*/
-            _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
-          ],
-        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildCommonServiceInfo(service),
+        if (service.pickup != null) _buildPickupInfo(service),
+        if (service.dropoff != null) _buildDropoffInfo(service),
+        if (service.passengersCount != null) _buildPassengersInfo(service),
+        if (service.pricePerKm != null) _buildPricePerKmInfo(service),
+        if (service.serviceOptions != null) _buildPaperServiceOptions(service),
+        if (service.guestsCount != null) _buildAccommodationInfo(service),
+        if (service.roomPictures.isNotEmpty)
+          _buildImageList("Room Pictures", service.roomPictures),
+        if (service.carPictures.isNotEmpty)
+          _buildImageList("Car Pictures", service.carPictures),
+        if (service.carRegistrations.isNotEmpty)
+          _buildImageList("Car Registration", service.carRegistrations),
+      ],
+    );
+  }
 
-      case "paper service":
-      case "visa service":
-      case "document handling":
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(Icons.description, service.description),
-            _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
-          ],
-        );
+  Widget _buildCommonServiceInfo(ServiceModel service) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _infoRow(Icons.calendar_today,
+            "Start Date: ${_formatDate(service.startDate?.date)}"),
+        if (service.endDate?.date != null)
+          _infoRow(
+              Icons.event, "End Date: ${_formatDate(service.endDate?.date)}"),
+        _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
 
-      default:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(Icons.info, "Service Info: ${service.description}"),
-          ],
-        );
-    }
+  Widget _buildPickupInfo(ServiceModel service) {
+    return _infoRow(
+      Icons.location_on,
+      "Pickup: ${service.pickup?.address ?? 'N/A'}",
+    );
+  }
+
+  Widget _buildDropoffInfo(ServiceModel service) {
+    return _infoRow(
+      Icons.flag,
+      "Dropoff: ${service.dropoff?.address ?? 'N/A'}",
+    );
+  }
+
+  Widget _buildPassengersInfo(ServiceModel service) {
+    return _infoRow(
+      Icons.people,
+      "Passengers: ${service.passengersCount}",
+    );
+  }
+
+  Widget _buildPricePerKmInfo(ServiceModel service) {
+    return _infoRow(
+      Icons.speed,
+      "Price per km: ${service.pricePerKm} C\$",
+    );
+  }
+
+  Widget _buildPaperServiceOptions(ServiceModel service) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        const Text(
+          "Included Services:",
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        ...service.serviceOptions!.entries.map((entry) {
+          final data = entry.value;
+          return _infoRow(
+            Icons.check_circle,
+            "${entry.key.replaceAll('_', ' ')} - ${data['price']} C\$",
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildAccommodationInfo(ServiceModel service) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _infoRow(Icons.people, "Guests: ${service.guestsCount}"),
+        if (service.servicePricePerNight != null)
+          _infoRow(Icons.nightlight,
+              "Price / night: ${service.servicePricePerNight} C\$"),
+      ],
+    );
+  }
+
+  Widget _buildImageList(String title, List<String> images) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 10),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 80,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: images.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  images[index],
+                  width: 80,
+                  height: 80,
+                  fit: BoxFit.cover,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   String _formatDate(DateTime? date) {
@@ -842,6 +592,330 @@ class AddOnsConfirmationWidget extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ServiceItemWidget extends StatefulWidget {
+  final ServiceModel service;
+
+  const ServiceItemWidget({Key? key, required this.service}) : super(key: key);
+
+  @override
+  State<ServiceItemWidget> createState() => _ServiceItemWidgetState();
+}
+
+class _ServiceItemWidgetState extends State<ServiceItemWidget>
+    with SingleTickerProviderStateMixin {
+  bool _expanded = false; // 👈 collapsed by default
+
+  @override
+  Widget build(BuildContext context) {
+    final service = widget.service;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: ColorConstants().borderColor,
+            width: 1,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 12),
+
+            /// HEADER (tap to expand)
+            InkWell(
+              onTap: () {
+                setState(() => _expanded = !_expanded);
+              },
+              child: Row(
+                children: [
+                  Image.asset(
+                    getIconForService(service.categoryName),
+                    width: 28,
+                    height: 28,
+                    color: ColorConstants().primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          service.title,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.orange,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      formatStatus(service.status),
+                      style: TextStyle(
+                        color: ColorConstants().screenColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: const Icon(Icons.keyboard_arrow_down),
+                  ),
+                ],
+              ),
+            ),
+
+            /// COLLAPSIBLE CONTENT
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
+              child: _expanded
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 16),
+                        _buildServiceDetails(service),
+                        const SizedBox(height: 12),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServiceDetails(ServiceModel service) {
+    final category = service.categoryName.toLowerCase();
+
+    /// 🚗 TRANSPORT SERVICES (Airport / Ride)
+    if (category.contains("airport") || category.contains("ride")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Date",
+              _formatDate(service.startDate!.date),
+            ),
+          _rowIfValid(Icons.access_time, "Time", service.startTime),
+          _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+          _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+          _rowIfValid(
+              Icons.people, "Passengers", service.passengersCount?.toString()),
+          _rowIfValid(Icons.speed, "Price / km",
+              service.pricePerKm != null ? "${service.pricePerKm} C\$" : null),
+          _rowIfValid(Icons.attach_money, "Base Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 📄 PAPER / VISA / DOCUMENT SERVICES
+    if (category.contains("visa") ||
+        category.contains("paper") ||
+        category.contains("document")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Start Date",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "End Date",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(Icons.location_on, "Location", service.pickup?.address),
+          _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+          if (service.serviceOptions != null)
+            ...service.serviceOptions!.entries.map((entry) {
+              return _rowIfValid(
+                Icons.check_circle,
+                entry.key.replaceAll('_', ' '),
+                "${entry.value['price']} C\$",
+              );
+            }),
+        ],
+      );
+    }
+
+    /// 🏨 ACCOMMODATION SERVICES
+    if (category.contains("accommodation")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _rowIfValid(Icons.category, "Category", service.categoryName),
+          _rowIfValid(Icons.people, "Guests", service.guestsCount?.toString()),
+          _rowIfValid(
+              Icons.nightlight,
+              "Price / Night",
+              service.servicePricePerNight != null
+                  ? "${service.servicePricePerNight} C\$"
+                  : null),
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "From",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "To",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(
+              Icons.attach_money, "Total Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 🧩 FALLBACK — SHOW EVERYTHING AVAILABLE
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (service.startDate?.date != null)
+          _rowIfValid(
+            Icons.calendar_today,
+            "Date",
+            _formatDate(service.startDate!.date),
+          ),
+        if (service.endDate?.date != null)
+          _rowIfValid(
+            Icons.event,
+            "End Date",
+            _formatDate(service.endDate!.date),
+          ),
+        _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+        _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+        _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+      ],
+    );
+  }
+
+  Widget _rowIfValid(IconData icon, String label, String? value) {
+    if (value == null ||
+        value.trim().isEmpty ||
+        value.toLowerCase() == 'null') {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _infoRow(icon, "$label: $value"),
+    );
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'N/A';
+    return "${date.day}-${date.month}-${date.year}";
+  }
+
+  Widget _infoRow(
+    IconData icon,
+    String label, {
+    String? trailing,
+  }) {
+    final bool isPrice = icon == Icons.attach_money;
+
+    if (isPrice) {
+      // 💰 SUBTLE PRICE ROW
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.green.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.attach_money,
+              size: 16,
+              color: Colors.green.shade700,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            if (trailing != null)
+              Text(
+                trailing,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // ℹ️ NORMAL INFO ROW (unchanged, slightly cleaner spacing)
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: Colors.grey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: label,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 14,
+                    ),
+                  ),
+                  if (trailing != null)
+                    TextSpan(
+                      text: trailing,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

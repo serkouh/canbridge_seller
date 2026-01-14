@@ -245,156 +245,237 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 }
 
-// Model Classes
 class OrderModel {
   final int id;
   final String title;
   final String status;
-  final String provider;
-  final DateTime startDate;
-  final DateTime endDate;
   final String price;
-  final String customerName;
+  final CustomerModel customer;
   final List<ServiceModel> services;
 
   OrderModel({
     required this.id,
     required this.title,
     required this.status,
-    required this.provider,
-    required this.startDate,
-    required this.endDate,
     required this.price,
-    required this.customerName,
+    required this.customer,
     required this.services,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
-    // Debug prints for null checks
-    if (json['id'] == null) print("⚠️ id is NULL");
-    if (json['title'] == null) print("⚠️ title is NULL");
-    if (json['status'] == null) print("⚠️ status is NULL");
-    if (json['provider'] == null) print("⚠️ provider is NULL");
-    if (json['start_date'] == null) print("⚠️ start_date is NULL");
-    if (json['end_date'] == null) print("⚠️ end_date is NULL");
-    if (json['price'] == null) print("⚠️ price is NULL");
-    if (json['customer'] == null || json['customer']['full_name'] == null) {
-      print("⚠️ customer.full_name is NULL");
-    }
-    if (json['services'] == null) print("⚠️ services list is NULL");
-    print("++++++++++++++++++++++++++++++++++++++++++++++++++");
-    print(json['services']);
     return OrderModel(
       id: json['id'] ?? -1,
-      title: json['title'] ?? "",
-      status: json['status'] ?? "",
-      provider: json['provider'] ?? "",
-      startDate: json['start_date'] != null
-          ? DateTime.tryParse(json['start_date']) ?? DateTime.now()
-          : DateTime.now(),
-      endDate: json['end_date'] != null
-          ? DateTime.tryParse(json['end_date']) ?? DateTime.now()
-          : DateTime.now(),
-      price: json['price']?.toString() ?? "0",
-      customerName: json['customer']?['full_name'] ?? "",
+      title: json['title'] ?? '',
+      status: json['status'] ?? '',
+      price: json['price']?.toString() ?? '0',
+      customer: CustomerModel.fromJson(json['customer']),
       services: (json['services'] as List? ?? [])
-          .map((s) => ServiceModel.fromJson(s))
+          .map((e) => ServiceModel.fromJson(e))
           .toList(),
     );
   }
-
-  /// Calculates total price from all services
   String getTotalServicesPrice() {
     double total = 0.0;
 
     for (final service in services) {
-      final priceString = service.price;
+      /// 1️⃣ Base price
+      final basePrice = double.tryParse(service.price);
+      if (basePrice != null) {
+        total += basePrice;
+      }
 
-      if (priceString.isEmpty) continue;
+      /// 2️⃣ Price per km (transport)
+      if (service.pricePerKm != null) {
+        final perKm = double.tryParse(service.pricePerKm!);
+        if (perKm != null) {
+          total += perKm;
+        }
+      }
 
-      final parsedPrice = double.tryParse(priceString);
-      if (parsedPrice != null) {
-        total += parsedPrice;
+      /// 3️⃣ Accommodation: price per night × nights
+      if (service.servicePricePerNight != null &&
+          service.startDate?.date != null &&
+          service.endDate?.date != null) {
+        final nightlyPrice = double.tryParse(service.servicePricePerNight!);
+        if (nightlyPrice != null) {
+          final nights = service.endDate!.date!
+              .difference(service.startDate!.date!)
+              .inDays;
+          if (nights > 0) {
+            total += nightlyPrice * nights;
+          }
+        }
+      }
+
+      /// 4️⃣ Paper / visa / document service options
+      if (service.serviceOptions != null) {
+        for (final option in service.serviceOptions!.values) {
+          final optionPrice =
+              double.tryParse(option['price']?.toString() ?? '');
+          if (optionPrice != null) {
+            total += optionPrice;
+          }
+        }
+      }
+
+      /// 5️⃣ Ride service hourly rate
+      if (service.rideServiceIncluded == true &&
+          service.rideServiceHourlyRate != null) {
+        final hourlyRate = double.tryParse(service.rideServiceHourlyRate!);
+        if (hourlyRate != null) {
+          total += hourlyRate;
+        }
       }
     }
 
-    // Remove .0 if not needed
+    /// 🔢 Formatting
     if (total % 1 == 0) {
       return total.toInt().toString();
     }
-
     return total.toStringAsFixed(2);
   }
 }
 
 class ServiceModel {
   final int id;
-  final dynamic subService;
   final String title;
   final String description;
   String status;
+  final String type;
   final String price;
+  final String? pricePerKm;
+
   final String categoryName;
 
-  final String? pickupAddress;
-  final String? dropoffAddress;
-  final DateTime? startDate;
-  final DateTime? endDate;
+  // Dates
+  final ApiDateModel? startDate;
+  final ApiDateModel? endDate;
   final String? startTime;
+
+  // Transportation
+  final LocationModel? pickup;
+  final LocationModel? dropoff;
+  final int? passengersCount;
+  final List<String> carPictures;
+  final List<String> carRegistrations;
+
+  // Accommodation
+  final int? guestsCount;
+  final String? servicePricePerNight;
+  final List<String> roomPictures;
+
+  // Paper services
+  final Map<String, dynamic>? serviceOptions;
+
+  // Ride service extras
+  final bool? rideServiceIncluded;
+  final String? rideServiceHourlyRate;
 
   ServiceModel({
     required this.id,
-    required this.subService,
     required this.title,
     required this.description,
     required this.status,
+    required this.type,
     required this.price,
+    this.pricePerKm,
     required this.categoryName,
-    this.pickupAddress,
-    this.dropoffAddress,
     this.startDate,
     this.endDate,
     this.startTime,
+    this.pickup,
+    this.dropoff,
+    this.passengersCount,
+    this.carPictures = const [],
+    this.carRegistrations = const [],
+    this.guestsCount,
+    this.servicePricePerNight,
+    this.roomPictures = const [],
+    this.serviceOptions,
+    this.rideServiceIncluded,
+    this.rideServiceHourlyRate,
   });
 
   factory ServiceModel.fromJson(Map<String, dynamic> json) {
-    // parse subService safely
-    dynamic parsedSubService;
-    if (json['sub_service'] is int) {
-      parsedSubService = json['sub_service'];
-    } else if (json['sub_service'] is Map &&
-        json['sub_service']['id'] != null) {
-      parsedSubService = json['sub_service']['id'];
-    } else {
-      parsedSubService = -1;
-    }
-
-    // parse startDate safely
-    DateTime? parseDate(dynamic value) {
-      if (value == null) return null;
-      if (value is String) return DateTime.tryParse(value);
-      if (value is Map) {
-        // try to parse date field if present
-        if (value['date'] != null && value['date'] is String) {
-          return DateTime.tryParse(value['date']);
-        }
-      }
-      return null;
-    }
-
     return ServiceModel(
       id: json['id'] ?? -1,
-      subService: parsedSubService,
-      title: json['name'] ?? json['title'] ?? "",
-      description: json['description'] ?? "",
-      status: json['status'] ?? "",
-      price: json['price']?.toString() ?? "0",
-      categoryName: json['category']?['name'] ?? "",
-      pickupAddress: json['pickup']?['address'] ?? json['pickup_address'],
-      dropoffAddress: json['dropoff']?['address'] ?? json['dropoff_address'],
-      startDate: parseDate(json['start_date']),
-      endDate: parseDate(json['end_date']),
+      title: json['title'] ?? '',
+      description: json['description'] ?? '',
+      status: json['status'] ?? '',
+      type: json['type'] ?? '',
+      price: json['price']?.toString() ?? '0',
+      pricePerKm: json['price_per_km']?.toString(),
+      categoryName: json['category']?['name'] ?? '',
+      startDate: ApiDateModel.fromJson(json['start_date']),
+      endDate: ApiDateModel.fromJson(json['end_date']),
       startTime: json['start_time'],
+      pickup: LocationModel.fromJson(json['pickup']),
+      dropoff: LocationModel.fromJson(json['dropoff']),
+      passengersCount: json['passengers_count'],
+      carPictures: List<String>.from(json['car_pictures'] ?? []),
+      carRegistrations: List<String>.from(json['car_registration'] ?? []),
+      guestsCount: json['guests_count'],
+      servicePricePerNight: json['service_price_per_night']?.toString(),
+      roomPictures: List<String>.from(json['room_pictures'] ?? []),
+      serviceOptions: json['services'],
+      rideServiceIncluded: json['ride_service_included'],
+      rideServiceHourlyRate: json['ride_service_hourly_rate']?.toString(),
+    );
+  }
+}
+
+class ApiDateModel {
+  final DateTime? date;
+  final String? time;
+
+  ApiDateModel({this.date, this.time});
+
+  factory ApiDateModel.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return ApiDateModel();
+    return ApiDateModel(
+      date: json['date'] != null ? DateTime.tryParse(json['date']) : null,
+      time: json['time'],
+    );
+  }
+}
+
+class LocationModel {
+  final String? address;
+  final double? latitude;
+  final double? longitude;
+
+  LocationModel({this.address, this.latitude, this.longitude});
+
+  factory LocationModel.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return LocationModel();
+    return LocationModel(
+      address: json['address'],
+      latitude: double.tryParse(json['latitude']?.toString() ?? ''),
+      longitude: double.tryParse(json['longitude']?.toString() ?? ''),
+    );
+  }
+}
+
+class CustomerModel {
+  final String fullName;
+  final String? profilePicture;
+  final String? publicPhoneNumber;
+
+  CustomerModel({
+    required this.fullName,
+    this.profilePicture,
+    this.publicPhoneNumber,
+  });
+
+  factory CustomerModel.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return CustomerModel(fullName: '');
+    }
+
+    return CustomerModel(
+      fullName: json['full_name'] ?? '',
+      profilePicture: json['profile_picture'],
+      publicPhoneNumber: json['public_phone_number'],
     );
   }
 }

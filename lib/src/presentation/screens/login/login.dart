@@ -24,7 +24,7 @@ class LoginScreen extends StatelessWidget {
   static const routeName = "/Login-Screen";
   final _formKey = GlobalKey<FormState>();
   final TextEditingController emailController = TextEditingController(
-    text: kDebugMode ? 'bderrahmane1999@gmail.com' : '',
+    text: kDebugMode ? 'serkouh.abderrahman@gmail.com' : '',
   );
 
   final TextEditingController passwordController = TextEditingController(

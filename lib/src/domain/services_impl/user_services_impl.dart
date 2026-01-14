@@ -110,7 +110,7 @@ class UserServicesImpl extends UserServices {
   }) async {
     try {
       final dio = Dio();
-
+      print(phoneNumber);
       // Construct FormData for multipart request
       final formData = FormData.fromMap({
         "first_name": firstname,

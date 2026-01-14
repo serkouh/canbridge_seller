@@ -321,17 +321,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<bool> updateProfileInfo() async {
     try {
+      print("🔹 Starting updateProfileInfo...");
       setState(() => isLoading = true);
+
+      // Get token
       final prefs = await SharedPreferences.getInstance();
       final token = prefs.getString("token") ?? constants.token;
+      print("Token: $token");
+
       final dio = Dio();
 
+      // Process languages
       final List<String> languagesList = languages[0]
           .split(',')
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .toList();
+      print("Languages list: $languagesList");
 
+      // Build form data
       final Map<String, dynamic> formMap = {
         "_method": "PUT",
         "first_name": nameController.text,
@@ -343,24 +351,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
         "location[address]": _locationController.text,
       };
 
+      // Add languages dynamically
       for (int i = 0; i < languagesList.length; i++) {
-        formMap["languages[$i]"] = languagesList[i];
+        formMap["languages[$i]"] = languagesList[i].toLowerCase();
       }
 
+      print("FormMap to send: $formMap");
+
       final form = FormData.fromMap(formMap);
+
+      // Send request
       final response = await dio.post(
         "https://apis.nuancestraiteur.com/api/provider/profile/update",
         data: form,
-        options: Options(headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'multipart/form-data',
-          'Accept': 'application/json',
-        }),
+        options: Options(
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'multipart/form-data',
+            'Accept': 'application/json',
+          },
+          validateStatus: (status) {
+            // Accept all status codes so we can handle them manually
+            return true;
+          },
+        ),
+        onSendProgress: (sent, total) {
+          print("📤 Upload progress: $sent/$total");
+        },
       );
 
+      print("Response received!");
+      print("Status code: ${response.statusCode}");
+      print("Response body: ${response.data}");
+
       setState(() => isLoading = false);
-      return response.statusCode == 200 || response.statusCode == 201;
-    } catch (e) {
+
+      final success = response.statusCode == 200 || response.statusCode == 201;
+      print("Update successful: $success");
+
+      return success;
+    } on DioError catch (dioError) {
+      print("❌ DioError occurred: ${dioError.message}");
+      if (dioError.response != null) {
+        print("Server status code: ${dioError.response?.statusCode}");
+        print("Server response body: ${dioError.response?.data}");
+      } else {
+        print("No response received from server.");
+      }
+      setState(() => isLoading = false);
+      return false;
+    } catch (e, stackTrace) {
+      print("❌ Unexpected Exception: $e");
+      print(stackTrace);
       setState(() => isLoading = false);
       return false;
     }
@@ -546,7 +588,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onToggle: () => setState(
                           () => _isEditingFullName = !_isEditingFullName),
                     ),
-                    const _CustomDivider(),
                     _EditableTile(
                       label: "Email",
                       icon: Icons.email_outlined,
@@ -555,7 +596,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onToggle: () =>
                           setState(() => _isEditingEmail = !_isEditingEmail),
                     ),
-                    const _CustomDivider(),
                     _EditableTile(
                       label: "Phone Number",
                       icon: Icons.phone_outlined,
@@ -564,15 +604,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onToggle: () =>
                           setState(() => _isEditingPhone = !_isEditingPhone),
                     ),
-                    const _CustomDivider(),
                     _EditableTile(
                       label: "Password",
                       icon: Icons.lock_outline,
                       controller: TextEditingController(text: "••••••••••••"),
                       isEditing: false,
-                      onToggle: () {
-                        // Navigation logic here
-                      },
                       hideEditIcon: true,
                     ),
                   ]),
@@ -589,16 +625,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // 3. LANGUAGES
                   _buildSectionHeader("Languages"),
                   const SizedBox(height: 10),
-                  _buildSettingCard(
-                    children: [
-                      LanguagesWidget(
-                        onLanguageSelected: (value) {
-                          languages[0] = value;
-                        },
-                        value: languages[0],
-                      ),
-                    ],
+                  /*  _buildSettingCard(
+                    children: [*/
+                  LanguagesWidget(
+                    onLanguageSelected: (value) {
+                      languages[0] = value;
+                    },
+                    value: languages[0],
                   ),
+                  /*   ],
+                  ),*/
 
                   const SizedBox(height: 25),
 
@@ -774,66 +810,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
           const SizedBox(height: 15),
           Container(
-              height: 180,
-              width: double.infinity,
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.withOpacity(0.2)),
-              ),
-              child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: GoogleMap(
-                    mapType: MapType.normal,
-                    initialCameraPosition: _defaultCamera,
-                    markers: _markers,
-                    liteModeEnabled: true,
-                    // PERFORMANCE
-                    myLocationEnabled: false,
-                    myLocationButtonEnabled: false,
-                    zoomControlsEnabled: false,
-                    compassEnabled: false,
-                    buildingsEnabled: false,
-                    trafficEnabled: false,
+            height: 180,
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.withOpacity(0.2)),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: GoogleMap(
+                mapType: MapType.normal,
+                initialCameraPosition: _defaultCamera,
+                markers: _markers,
+                // liteModeEnabled: true, // ❌ remove this
+                myLocationEnabled: false,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                compassEnabled: false,
+                buildingsEnabled: false,
+                trafficEnabled: false,
 
-                    // SMOOTH GESTURES
-                    scrollGesturesEnabled: true,
-                    zoomGesturesEnabled: true,
-                    tiltGesturesEnabled: true,
-                    rotateGesturesEnabled: false,
+                scrollGesturesEnabled: true,
+                zoomGesturesEnabled: true,
+                tiltGesturesEnabled: true,
+                rotateGesturesEnabled: false,
 
-                    onMapCreated: (controller) {
-                      if (!_mapController.isCompleted) {
-                        _mapController.complete(controller);
-                      }
-                    },
+                onMapCreated: (controller) {
+                  if (!_mapController.isCompleted) {
+                    _mapController.complete(controller);
+                  }
+                },
 
-                    onTap: (LatLng latLng) async {
+                onTap: (LatLng latLng) async {
+                  setState(() {
+                    _latitude = latLng.latitude.toString();
+                    _longitude = latLng.longitude.toString();
+                  });
+
+                  _updateMapPosition(latLng.latitude, latLng.longitude);
+
+                  // Reverse geocode
+                  try {
+                    List<Placemark> placemarks = await placemarkFromCoordinates(
+                        latLng.latitude, latLng.longitude);
+                    if (placemarks.isNotEmpty) {
+                      final place = placemarks.first;
                       setState(() {
-                        _latitude = latLng.latitude.toString();
-                        _longitude = latLng.longitude.toString();
+                        _address =
+                            "${place.street}, ${place.locality}, ${place.country}";
+                        _locationController.text = _address ?? "";
                       });
-
-                      _updateMapPosition(latLng.latitude, latLng.longitude);
-
-                      // Reverse geocode
-                      try {
-                        List<Placemark> placemarks =
-                            await placemarkFromCoordinates(
-                                latLng.latitude, latLng.longitude);
-                        if (placemarks.isNotEmpty) {
-                          final place = placemarks.first;
-                          setState(() {
-                            _address =
-                                "${place.street}, ${place.locality}, ${place.country}";
-                            _locationController.text = _address ?? "";
-                          });
-                        }
-                      } catch (e) {
-                        print("Reverse geocoding failed: $e");
-                      }
-                    },
-                  ))),
+                    }
+                  } catch (e) {
+                    print("Reverse geocoding failed: $e");
+                  }
+                },
+              ),
+            ),
+          ),
 
           // Google Map Preview
           /*   Container(
@@ -1106,15 +1141,15 @@ class _EditableTile extends StatelessWidget {
   final IconData icon;
   final TextEditingController controller;
   final bool isEditing;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle; // optional toggle for pen icon
   final bool hideEditIcon;
 
   const _EditableTile({
     required this.label,
     required this.icon,
     required this.controller,
-    required this.isEditing,
-    required this.onToggle,
+    this.isEditing = true,
+    this.onToggle,
     this.hideEditIcon = false,
   });
 
@@ -1125,6 +1160,7 @@ class _EditableTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Icon Box
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -1134,6 +1170,8 @@ class _EditableTile extends StatelessWidget {
             child: Icon(icon, size: 22, color: ColorConstants().primaryColor),
           ),
           const SizedBox(width: 16),
+
+          // Label + TextField
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1171,11 +1209,18 @@ class _EditableTile extends StatelessWidget {
                           : InputBorder.none,
                       disabledBorder: InputBorder.none,
                     ),
+                    onChanged: (val) {
+                      // controller is automatically updated
+                      // optional: debug print
+                      print("$label updated: $val");
+                    },
                   ),
                 ),
               ],
             ),
           ),
+
+          // Optional edit/check icon
           if (!hideEditIcon)
             IconButton(
               onPressed: onToggle,

@@ -8,9 +8,11 @@ import 'package:canbridge_seller/src/core/constants.dart';
 import 'package:canbridge_seller/src/data/models/gig_model.dart';
 import 'package:canbridge_seller/src/data/models/order_details.dart';
 import 'package:canbridge_seller/src/presentation/screens/chat/chat.dart';
+import 'package:canbridge_seller/src/presentation/screens/confirm_order/confirm_order.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/bookcardnew.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/neworder.dart';
 import 'package:canbridge_seller/src/presentation/screens/newscreens.dart/tracking.dart';
+import 'package:canbridge_seller/src/presentation/widgets/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -20,21 +22,21 @@ class OrderDetailsPage extends StatefulWidget {
   const OrderDetailsPage({super.key, required this.id});
 
   @override
-  State<OrderDetailsPage> createState() => _OrderDetailsPageState();
+  State<OrderDetailsPage> createState() => _OrderDetails2PageState();
 }
 
-class _OrderDetailsPageState extends State<OrderDetailsPage> {
-  OrderDetails? order;
+class _OrderDetails2PageState extends State<OrderDetailsPage> {
+  OrderDetails2? order;
   bool _isExpanded = true;
   bool _isLoading = true; // 1. Add this
 
   @override
   void initState() {
     super.initState();
-    fetchOrderDetails();
+    fetchOrderDetails2();
   }
 
-  Future<void> fetchOrderDetails() async {
+  Future<void> fetchOrderDetails2() async {
     final String token = constants.token;
     final String url =
         'https://apis.nuancestraiteur.com/api/provider/order/${widget.id}';
@@ -50,7 +52,7 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
       print(response.body);
       if (response.statusCode == 200) {
         final Map<String, dynamic> jsonData = json.decode(response.body);
-        final fetchedOrder = OrderDetails.fromJson(jsonData);
+        final fetchedOrder = OrderDetails2.fromJson(jsonData);
 
         setState(() {
           order = fetchedOrder;
@@ -132,21 +134,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Row(
-                      children: [
-                        Text(
-                          "5.0 ",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                        Icon(Icons.star, color: Colors.amber, size: 16),
-                      ],
+                    RatingStars(
+                      rating: 5,
                     ),
                   ],
                 ),
@@ -173,6 +162,10 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
             ),
             child: const Text("Contact"),
           ),
+          _buildApproveAllBar(),
+          const SizedBox(
+            height: 12,
+          ),
         ],
       ),
     );
@@ -181,9 +174,13 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   Widget _buildServiceWidget(
     ServiceModel service,
   ) {
-    return Container(
+    return CollapsibleServiceWidget(
+      service: service,
+      orderId: widget.id.toString(),
+      fetchOrderDetails: fetchOrderDetails2,
+    ); /*Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),re
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -250,10 +247,10 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                             id: int.tryParse(widget.id.toString()) ?? -1,
                             service: service,
                             onAction: () {
-                              fetchOrderDetails();
+                              fetchOrderDetails2();
                             },
                             rebuild: () {
-                              fetchOrderDetails();
+                              fetchOrderDetails2();
                             },
                           )),
                 );
@@ -262,54 +259,255 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
           ],
         ),
       ),
+    );*/
+  }
+
+  bool get hasDraftService {
+    if (order == null) return false;
+
+    for (final service in order!.services) {
+      print('🟡 Service status found: ${service.status}');
+    }
+
+    return order!.services.any(
+      (service) => service.status.toLowerCase() == 'draft',
+    );
+  }
+
+  Future<void> approveAllServices(OrderDetails2 content) async {
+    String baseUrl = "https://apis.nuancestraiteur.com/api";
+
+    final url = Uri.parse('$baseUrl/provider/order/${content.id}/approve/all');
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ${constants.token}',
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print('✅ All services approved');
+        toastWidget(
+            message: "All services approved successfully", isError: false);
+      } else {
+        final errorMessage =
+            json.decode(response.body)['error'] ?? 'Unknown error';
+        toastWidget(message: errorMessage, isError: true);
+      }
+    } catch (e) {
+      print('❌ approveAllServices error: $e');
+    }
+  }
+
+  void showApproveAllDialog(OrderDetails2 content) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Row(
+            children: const [
+              Icon(Icons.check_circle_outline, color: Colors.green, size: 28),
+              SizedBox(width: 10),
+              Text("Approve all services"),
+            ],
+          ),
+          content: const Text(
+            "You are about to approve all draft services in this order.\n\n"
+            "This action cannot be undone.",
+            style: TextStyle(fontSize: 15, height: 1.4),
+          ),
+          actionsPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await approveAllServices(content);
+                await fetchOrderDetails2(); // 🔄 refresh page
+              },
+              child: const Text("Approve all"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildApproveAllBar() {
+    final bool enabled = hasDraftService;
+
+    return SafeArea(
+      child: Container(
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor:
+                enabled ? ColorConstants().primaryColor : Colors.grey.shade400,
+            disabledBackgroundColor: Colors.grey.shade400,
+            minimumSize: const Size.fromHeight(40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(30),
+            ),
+          ),
+          onPressed: enabled
+              ? () {
+                  showApproveAllDialog(order!);
+                }
+              : null,
+          child: Text(
+            "Approve all",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: enabled ? Colors.white : Colors.grey.shade700,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildServiceDetails(ServiceModel service) {
-    switch (service.categoryName.toLowerCase()) {
-      case "airport pickup":
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(
-                Icons.location_on, "From: ${service.pickupAddress ?? 'N/A'}"),
-            SizedBox(
-              height: 10,
-            ),
-            _infoRow(
-                Icons.location_on, "To: ${service.dropoffAddress ?? 'N/A'}"),
-            SizedBox(
-              height: 10,
-            ),
-            _infoRow(Icons.calendar_today,
-                "Date: ${_formatDate(service.startDate)}"),
-            SizedBox(
-              height: 10,
-            ),
-            //_infoRow(Icons.access_time, "Time: ${service.startTime ?? 'N/A'}"),
-            _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
-          ],
-        );
+    final category = service.categoryName.toLowerCase();
 
-      case "paper service":
-      case "visa service":
-      case "document handling":
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(Icons.description, service.description),
-            _infoRow(Icons.attach_money, "Price: ${service.price} C\$"),
-          ],
-        );
-
-      default:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _infoRow(Icons.info, "Service Info: ${service.description}"),
-          ],
-        );
+    /// 🚗 TRANSPORT SERVICES (Airport / Ride)
+    if (category.contains("airport") || category.contains("ride")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Date",
+              _formatDate(service.startDate!.date),
+            ),
+          _rowIfValid(Icons.access_time, "Time", service.startTime),
+          _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+          _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+          _rowIfValid(
+              Icons.people, "Passengers", service.passengersCount?.toString()),
+          _rowIfValid(Icons.speed, "Price / km",
+              service.pricePerKm != null ? "${service.pricePerKm} C\$" : null),
+          _rowIfValid(Icons.attach_money, "Base Price", "${service.price} C\$"),
+        ],
+      );
     }
+
+    /// 📄 PAPER / VISA / DOCUMENT SERVICES
+    if (category.contains("visa") ||
+        category.contains("paper") ||
+        category.contains("document")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Start Date",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "End Date",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(Icons.location_on, "Location", service.pickup?.address),
+          _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+          if (service.serviceOptions != null)
+            ...service.serviceOptions!.entries.map((entry) {
+              return _rowIfValid(
+                Icons.check_circle,
+                entry.key.replaceAll('_', ' '),
+                "${entry.value['price']} C\$",
+              );
+            }),
+        ],
+      );
+    }
+
+    /// 🏨 ACCOMMODATION SERVICES
+    if (category.contains("accommodation")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _rowIfValid(Icons.people, "Guests", service.guestsCount?.toString()),
+          _rowIfValid(
+              Icons.nightlight,
+              "Price / Night",
+              service.servicePricePerNight != null
+                  ? "${service.servicePricePerNight} C\$"
+                  : null),
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "From",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "To",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(
+              Icons.attach_money, "Total Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 🧩 FALLBACK — SHOW EVERYTHING AVAILABLE
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (service.startDate?.date != null)
+          _rowIfValid(
+            Icons.calendar_today,
+            "Date",
+            _formatDate(service.startDate!.date),
+          ),
+        if (service.endDate?.date != null)
+          _rowIfValid(
+            Icons.event,
+            "End Date",
+            _formatDate(service.endDate!.date),
+          ),
+        _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+        _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+        _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+      ],
+    );
+  }
+
+  Widget _rowIfValid(IconData icon, String label, String? value) {
+    if (value == null ||
+        value.trim().isEmpty ||
+        value.toLowerCase() == 'null') {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _infoRow(icon, "$label: $value"),
+    );
   }
 
   String _formatDate(DateTime? date) {
@@ -447,27 +645,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.star,
-                                          color: Colors.orange, size: 18),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        "3.9",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '(5)', // Replace with dynamic count if needed
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ],
+                                  RatingStars(
+                                    rating: 5,
                                   ),
                                 ],
                               ),
@@ -596,27 +775,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.star,
-                                          color: Colors.orange, size: 18),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        "4.2",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '(5)', // Replace with dynamic count if needed
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey,
-                                        ),
-                                      ),
-                                    ],
+                                  RatingStars(
+                                    rating: 5,
                                   ),
                                 ],
                               ),
@@ -736,7 +896,8 @@ class _OrderDetailsPageState extends State<OrderDetailsPage> {
   }
 }
 
-class OrderDetails {
+class OrderDetails2 {
+  final String id;
   final String title;
   final String description;
   final String status;
@@ -744,7 +905,8 @@ class OrderDetails {
   final Customer customer;
   final List<ServiceModel> services;
 
-  OrderDetails({
+  OrderDetails2({
+    required this.id,
     required this.title,
     required this.description,
     required this.status,
@@ -753,8 +915,9 @@ class OrderDetails {
     required this.services,
   });
 
-  factory OrderDetails.fromJson(Map<String, dynamic> json) {
-    return OrderDetails(
+  factory OrderDetails2.fromJson(Map<String, dynamic> json) {
+    return OrderDetails2(
+      id: json['id']?.toString() ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',
       status: json['status'] ?? '',
@@ -850,6 +1013,379 @@ class _BeautifulLoaderState extends State<BeautifulLoader>
               color: Colors.black87,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CollapsibleServiceWidget extends StatefulWidget {
+  final ServiceModel service;
+  final String orderId;
+  final VoidCallback fetchOrderDetails;
+
+  const CollapsibleServiceWidget({
+    Key? key,
+    required this.service,
+    required this.orderId,
+    required this.fetchOrderDetails,
+  }) : super(key: key);
+
+  @override
+  State<CollapsibleServiceWidget> createState() =>
+      _CollapsibleServiceWidgetState();
+}
+
+class _CollapsibleServiceWidgetState extends State<CollapsibleServiceWidget>
+    with SingleTickerProviderStateMixin {
+  bool _isExpanded = false;
+
+  /// Optional: smooth arrow rotation
+  late final AnimationController _controller;
+  late final Animation<double> _arrowAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _arrowAnimation = Tween<double>(begin: 0, end: 0.5).animate(_controller);
+  }
+
+  void _toggleExpanded() {
+    setState(() {
+      _isExpanded = !_isExpanded;
+      if (_isExpanded) {
+        _controller.forward();
+      } else {
+        _controller.reverse();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final service = widget.service;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: ColorConstants().borderColor,
+            width: 1,
+          ),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            /// HEADER
+            InkWell(
+              onTap: _toggleExpanded,
+              child: Row(
+                children: [
+                  Image.asset(
+                    getIconForService(service.categoryName),
+                    width: 28,
+                    height: 28,
+                    color: ColorConstants().primaryColor,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      service.title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: ColorConstants().primaryColor),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      formatStatus(service.status),
+                      style: TextStyle(color: ColorConstants().primaryColor),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  RotationTransition(
+                    turns: _arrowAnimation,
+                    child: Icon(
+                      Icons.keyboard_arrow_down,
+                      color: ColorConstants().primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            /// ANIMATED EXPANDABLE CONTENT
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              child: ConstrainedBox(
+                constraints: _isExpanded
+                    ? const BoxConstraints()
+                    : const BoxConstraints(maxHeight: 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    _buildServiceDetails(service), // ← YOUR EXISTING METHOD
+                    const SizedBox(height: 16),
+                    AddOnsConfirmationWidget(
+                      addOns: service.description,
+                      onViewMore: () => print('View more for ${service.title}'),
+                      onConfirm: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => OrderTrackingPage(
+                              id: int.tryParse(widget.orderId) ?? -1,
+                              service: service,
+                              onAction: widget.fetchOrderDetails,
+                              rebuild: widget.fetchOrderDetails,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServiceDetails(ServiceModel service) {
+    final category = service.categoryName.toLowerCase();
+
+    /// 🚗 TRANSPORT SERVICES (Airport / Ride)
+    if (category.contains("airport") || category.contains("ride")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Date",
+              _formatDate(service.startDate!.date),
+            ),
+          _rowIfValid(Icons.access_time, "Time", service.startTime),
+          _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+          _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+          _rowIfValid(
+              Icons.people, "Passengers", service.passengersCount?.toString()),
+          _rowIfValid(Icons.speed, "Price / km",
+              service.pricePerKm != null ? "${service.pricePerKm} C\$" : null),
+          _rowIfValid(Icons.attach_money, "Base Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 📄 PAPER / VISA / DOCUMENT SERVICES
+    if (category.contains("visa") ||
+        category.contains("paper") ||
+        category.contains("document")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "Start Date",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "End Date",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(Icons.location_on, "Location", service.pickup?.address),
+          _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+          if (service.serviceOptions != null)
+            ...service.serviceOptions!.entries.map((entry) {
+              return _rowIfValid(
+                Icons.check_circle,
+                entry.key.replaceAll('_', ' '),
+                "${entry.value['price']} C\$",
+              );
+            }),
+        ],
+      );
+    }
+
+    /// 🏨 ACCOMMODATION SERVICES
+    if (category.contains("accommodation")) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _rowIfValid(Icons.people, "Guests", service.guestsCount?.toString()),
+          _rowIfValid(
+              Icons.nightlight,
+              "Price / Night",
+              service.servicePricePerNight != null
+                  ? "${service.servicePricePerNight} C\$"
+                  : null),
+          if (service.startDate?.date != null)
+            _rowIfValid(
+              Icons.calendar_today,
+              "From",
+              _formatDate(service.startDate!.date),
+            ),
+          if (service.endDate?.date != null)
+            _rowIfValid(
+              Icons.event,
+              "To",
+              _formatDate(service.endDate!.date),
+            ),
+          _rowIfValid(
+              Icons.attach_money, "Total Price", "${service.price} C\$"),
+        ],
+      );
+    }
+
+    /// 🧩 FALLBACK — SHOW EVERYTHING AVAILABLE
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (service.startDate?.date != null)
+          _rowIfValid(
+            Icons.calendar_today,
+            "Date",
+            _formatDate(service.startDate!.date),
+          ),
+        if (service.endDate?.date != null)
+          _rowIfValid(
+            Icons.event,
+            "End Date",
+            _formatDate(service.endDate!.date),
+          ),
+        _rowIfValid(Icons.location_on, "Pickup", service.pickup?.address),
+        _rowIfValid(Icons.flag, "Dropoff", service.dropoff?.address),
+        _rowIfValid(Icons.attach_money, "Price", "${service.price} C\$"),
+      ],
+    );
+  }
+
+  Widget _rowIfValid(IconData icon, String label, String? value) {
+    if (value == null ||
+        value.trim().isEmpty ||
+        value.toLowerCase() == 'null') {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _infoRow(icon, "$label: $value"),
+    );
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return 'N/A';
+    return "${date.day}-${date.month}-${date.year}";
+  }
+
+  Widget _infoRow(
+    IconData icon,
+    String label, {
+    String? trailing,
+  }) {
+    final bool isPrice = icon == Icons.attach_money;
+
+    if (isPrice) {
+      // 💰 SUBTLE PRICE ROW
+      return Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.green.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.attach_money,
+              size: 16,
+              color: Colors.green.shade700,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            if (trailing != null)
+              Text(
+                trailing,
+                style: TextStyle(
+                  color: Colors.green.shade900,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // ℹ️ NORMAL INFO ROW (unchanged, slightly cleaner spacing)
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: Colors.grey),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: label,
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 14,
+                    ),
+                  ),
+                  if (trailing != null)
+                    TextSpan(
+                      text: trailing,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
